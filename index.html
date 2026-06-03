@@ -631,22 +631,19 @@ function shuffle(arr) {
   return arr;
 }
 document.addEventListener("keydown", (e) => {
-  if (document.getElementById("flashView").style.display !== "block") {
-    return;
-  }
 
-  if (e.key === "ArrowRight") {
-    nextFlash();
-  }
+    if (e.key === "ArrowRight") {
+        document.querySelector(".flashNext")?.click();
+    }
 
-  if (e.key === "ArrowLeft") {
-    prevFlash();
-  }
+    if (e.key === "ArrowLeft") {
+        document.querySelector(".flashPrev")?.click();
+    }
 
-  if (e.key === " ") {
-    e.preventDefault();
-    flipFlash();
-  }
+    if (e.key === " ") {
+        e.preventDefault();
+        document.querySelector(".flashCard")?.click();
+    }
 });
 init();
 </script>
