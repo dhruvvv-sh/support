@@ -633,16 +633,16 @@ function shuffle(arr) {
 document.addEventListener("keydown", (e) => {
 
     if (e.key === "ArrowRight") {
-        document.querySelector(".flashNext")?.click();
+        document.getElementById("flashNext")?.click();
     }
 
     if (e.key === "ArrowLeft") {
-        document.querySelector(".flashPrev")?.click();
+        document.getElementById("flashPrev")?.click();
     }
 
     if (e.key === " ") {
         e.preventDefault();
-        document.querySelector(".flashCard")?.click();
+        document.querySelector(".flash-card")?.click();
     }
 });
 init();
