@@ -436,7 +436,7 @@ const ALL = [
 ];
 
 const CATS = [...new Set(ALL.map(c => c.cat))];
-let selectedCats = new Set(CATS);
+let selectedCats = new Set([CATS]);
 let currentDeck = [];
 let flashIdx = 0, flashFlipped = false;
 let quizDeck = [], quizIdx = 0, quizScore = 0, quizAnswered = false;
@@ -457,23 +457,20 @@ function init() {
 function toggleCat(cat, el) {
   if (cat === "All") {
     selectedCats = new Set(CATS);
-    document.querySelectorAll(".cat-pill").forEach((p, i) => p.classList.toggle("sel", i === 0));
+
+    document.querySelectorAll(".cat-pill").forEach((p, i) => {
+      p.classList.toggle("sel", i === 0);
+    });
   } else {
-    document.querySelector(".cat-pill").classList.remove("sel");
-    if (selectedCats.has(cat)) {
-      selectedCats.delete(cat);
-      el.classList.remove("sel");
-      if (selectedCats.size === 0) {
-        selectedCats = new Set(CATS);
-        document.querySelectorAll(".cat-pill").forEach((p, i) => { p.classList.toggle("sel", i === 0); });
-      }
-    } else {
-      selectedCats.add(cat);
-      el.classList.add("sel");
-    }
+    selectedCats = new Set([cat]);
+
+    document.querySelectorAll(".cat-pill").forEach(p => {
+      p.classList.remove("sel");
+    });
+
+    el.classList.add("sel");
   }
 }
-
 function getFiltered() { return ALL.filter(c => selectedCats.has(c.cat)); }
 
 function goHome() {
