@@ -630,6 +630,24 @@ function shuffle(arr) {
   }
   return arr;
 }
+document.addEventListener("keydown", (e) => {
+  if (document.getElementById("flashView").style.display !== "block") {
+    return;
+  }
+
+  if (e.key === "ArrowRight") {
+    nextFlash();
+  }
+
+  if (e.key === "ArrowLeft") {
+    prevFlash();
+  }
+
+  if (e.key === " ") {
+    e.preventDefault();
+    flipFlash();
+  }
+});
 init();
 </script>
 <footer style="text-align:center; padding:2rem; font-size:0.7rem; color:#9a9890;">
