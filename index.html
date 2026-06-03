@@ -1,1 +1,631 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vocab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --text: #1a1a18;
+  --muted: #9a9890;
+  --faint: #e8e5de;
+  --accent: #2a2a28;
+  --tag-support: #e8f4ee; --tag-support-text: #2d6a4f;
+  --tag-contrast: #f9ece8; --tag-contrast-text: #7d1f1f;
+  --tag-phrase: #f0eefc; --tag-phrase-text: #4a3fa0;
+  --tag-logic: #fdf5e0; --tag-logic-text: #8a5c00;
+  --tag-extreme: #fce8f0; --tag-extreme-text: #8a1f4a;
+  --tag-punct: #e8f0fc; --tag-punct-text: #1f4a8a;
+  --tag-ref: #f0f5e8; --tag-ref-text: #3a6a1f;
+}
+
+html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 16px; }
+
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* HOME */
+#home { align-items: center; justify-content: center; padding: 3rem 1.5rem; }
+.home-inner { max-width: 480px; width: 100%; }
+.site-title { font-family: 'DM Serif Display', serif; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; margin-bottom: 0.3rem; }
+.site-sub { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 2.5rem; font-weight: 300; }
+
+.mode-list { display: flex; flex-direction: column; gap: 1px; background: var(--faint); border: 1px solid var(--faint); border-radius: 10px; overflow: hidden; margin-bottom: 2rem; }
+.mode-row { background: var(--surface); padding: 1rem 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s; }
+.mode-row:hover { background: #f9f8f4; }
+.mode-row-left { display: flex; align-items: center; gap: 0.9rem; }
+.mode-glyph { font-size: 0.85rem; color: var(--muted); width: 16px; text-align: center; }
+.mode-name { font-size: 0.8rem; font-weight: 400; letter-spacing: 0.03em; }
+.mode-desc { font-size: 0.68rem; color: var(--muted); font-weight: 300; margin-top: 2px; }
+.mode-arrow { font-size: 0.7rem; color: var(--muted); }
+
+.section-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.75rem; font-weight: 300; }
+.cat-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-pill { font-size: 0.67rem; padding: 4px 11px; border-radius: 20px; border: 1px solid var(--faint); cursor: pointer; transition: all 0.15s; color: var(--muted); background: var(--surface); font-family: 'DM Mono', monospace; }
+.cat-pill:hover { border-color: var(--accent); color: var(--text); }
+.cat-pill.sel { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+/* STUDY HEADER */
+.study-header { display: flex; align-items: center; padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--faint); gap: 1rem; flex-shrink: 0; }
+.back-btn { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; background: none; border: none; font-family: 'DM Mono', monospace; transition: color 0.15s; white-space: nowrap; }
+.back-btn:hover { color: var(--text); }
+.progress-wrap { flex: 1; }
+.progress-track { height: 1px; background: var(--faint); border-radius: 1px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--muted); border-radius: 1px; transition: width 0.4s ease; }
+.session-info { font-size: 0.68rem; color: var(--muted); font-weight: 300; white-space: nowrap; }
+
+/* FLASHCARD */
+.flash-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
+.card-scene { perspective: 1000px; width: 100%; max-width: 540px; height: 280px; cursor: pointer; }
+.card-3d { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.4,0,0.2,1); position: relative; }
+.card-3d.flipped { transform: rotateY(180deg); }
+.card-face { position: absolute; inset: 0; backface-visibility: hidden; background: var(--surface); border: 1px solid var(--faint); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5rem; }
+.card-face.back { transform: rotateY(180deg); }
+.card-hint { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1.2rem; font-weight: 300; }
+.card-word { font-family: 'DM Serif Display', serif; font-size: clamp(1.7rem, 4vw, 2.6rem); color: var(--text); text-align: center; line-height: 1.2; margin-bottom: 0.9rem; }
+.tag { display: inline-block; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; }
+.tag.support { background: var(--tag-support); color: var(--tag-support-text); }
+.tag.contrast { background: var(--tag-contrast); color: var(--tag-contrast-text); }
+.tag.phrase { background: var(--tag-phrase); color: var(--tag-phrase-text); }
+.tag.logic { background: var(--tag-logic); color: var(--tag-logic-text); }
+.tag.extreme { background: var(--tag-extreme); color: var(--tag-extreme-text); }
+.tag.punct { background: var(--tag-punct); color: var(--tag-punct-text); }
+.tag.ref { background: var(--tag-ref); color: var(--tag-ref-text); }
+.card-sentence { font-size: 0.95rem; color: var(--text); text-align: center; line-height: 1.8; font-weight: 300; max-width: 400px; }
+.card-sentence em { font-style: normal; font-family: 'DM Serif Display', serif; font-size: 1.05em; }
+.card-sentence small { display: block; font-size: 0.65rem; color: var(--muted); margin-top: 0.9rem; letter-spacing: 0.06em; }
+.flash-nav { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 1.25rem 1.5rem 1.75rem; }
+.fn-btn { background: var(--surface); border: 1px solid var(--faint); border-radius: 7px; padding: 9px 20px; font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; color: var(--text); transition: border-color 0.15s; }
+.fn-btn:hover:not(:disabled) { border-color: var(--accent); }
+.fn-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+/* QUIZ */
+.quiz-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
+.quiz-inner { width: 100%; max-width: 520px; }
+.quiz-q-label { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.4rem; font-weight: 300; }
+.quiz-sentence { font-size: 1rem; line-height: 1.85; color: var(--text); margin-bottom: 1.75rem; font-weight: 300; }
+.quiz-sentence .blank { display: inline-block; width: 80px; height: 1px; background: var(--muted); vertical-align: middle; margin: 0 3px; }
+.quiz-options { display: grid; gap: 7px; }
+.quiz-opt { background: var(--surface); border: 1px solid var(--faint); border-radius: 7px; padding: 12px 16px; font-family: 'DM Mono', monospace; font-size: 0.78rem; cursor: pointer; text-align: left; color: var(--text); transition: border-color 0.12s; font-weight: 300; }
+.quiz-opt:hover:not(.locked) { border-color: var(--accent); }
+.quiz-opt.correct { background: var(--tag-support); border-color: var(--tag-support-text); color: var(--tag-support-text); }
+.quiz-opt.wrong { background: var(--tag-contrast); border-color: var(--tag-contrast-text); color: var(--tag-contrast-text); }
+.quiz-opt.locked { cursor: not-allowed; }
+.quiz-feedback { font-size: 0.72rem; color: var(--muted); margin-top: 1.1rem; line-height: 1.6; font-weight: 300; min-height: 1.1rem; }
+.quiz-next { margin-top: 1.4rem; padding: 11px 26px; background: var(--text); color: var(--bg); border: none; border-radius: 7px; font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.09em; text-transform: uppercase; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.quiz-next.show { opacity: 1; pointer-events: all; }
+
+/* REVIEW */
+.review-body { flex: 1; padding: 1.75rem 1.5rem; max-width: 640px; margin: 0 auto; width: 100%; }
+.review-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.75rem; }
+.rev-pill { font-size: 0.65rem; padding: 4px 11px; border-radius: 20px; border: 1px solid var(--faint); cursor: pointer; color: var(--muted); background: var(--surface); transition: all 0.15s; font-family: 'DM Mono', monospace; }
+.rev-pill.sel { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.review-group { margin-bottom: 2.25rem; }
+.review-group-title { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.9rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--faint); font-weight: 300; }
+.review-item { padding: 12px 0; border-bottom: 1px solid var(--faint); display: grid; grid-template-columns: 160px 1fr; gap: 1rem; align-items: start; }
+.review-word { font-family: 'DM Serif Display', serif; font-size: 1rem; color: var(--text); }
+.review-sentence { font-size: 0.78rem; color: var(--muted); line-height: 1.7; font-weight: 300; }
+.review-sentence em { font-style: normal; color: var(--text); }
+
+/* RESULT */
+#result { align-items: center; justify-content: center; }
+.result-inner { text-align: center; padding: 3rem 2rem; }
+.result-score { font-family: 'DM Serif Display', serif; font-size: 4.5rem; color: var(--text); line-height: 1; margin-bottom: 0.4rem; }
+.result-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2.25rem; font-weight: 300; }
+.result-actions { display: flex; gap: 9px; justify-content: center; }
+.r-btn { padding: 10px 20px; border-radius: 7px; font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: opacity 0.15s; }
+.r-btn.primary { background: var(--text); color: var(--bg); border: none; }
+.r-btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--faint); }
+.r-btn:hover { opacity: 0.75; }
+
+@media (max-width: 480px) {
+  .review-item { grid-template-columns: 1fr; }
+  .review-word { margin-bottom: 3px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="home-inner">
+    <h1 class="site-title">vocab</h1>
+    <p class="site-sub">support · contrast · logic · extreme</p>
+
+    <div class="mode-list">
+      <div class="mode-row" onclick="startMode('flash')">
+        <div class="mode-row-left">
+          <span class="mode-glyph">◻</span>
+          <div>
+            <div class="mode-name">flashcards</div>
+            <div class="mode-desc">word on front, example sentence on back</div>
+          </div>
+        </div>
+        <span class="mode-arrow">→</span>
+      </div>
+      <div class="mode-row" onclick="startMode('quiz')">
+        <div class="mode-row-left">
+          <span class="mode-glyph">◈</span>
+          <div>
+            <div class="mode-name">fill-in quiz</div>
+            <div class="mode-desc">pick the right word for the sentence</div>
+          </div>
+        </div>
+        <span class="mode-arrow">→</span>
+      </div>
+      <div class="mode-row" onclick="startMode('review')">
+        <div class="mode-row-left">
+          <span class="mode-glyph">≡</span>
+          <div>
+            <div class="mode-name">reference list</div>
+            <div class="mode-desc">browse all words with examples</div>
+          </div>
+        </div>
+        <span class="mode-arrow">→</span>
+      </div>
+    </div>
+
+    <p class="section-label">filter by category</p>
+    <div class="cat-wrap" id="catGrid"></div>
+  </div>
+</div>
+
+<!-- FLASHCARD -->
+<div id="flash" class="screen">
+  <div class="study-header">
+    <button class="back-btn" onclick="goHome()">← back</button>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="flashProg"></div></div>
+    </div>
+    <span class="session-info" id="flashCount"></span>
+  </div>
+  <div class="flash-body">
+    <div class="card-scene" onclick="flipCard()">
+      <div class="card-3d" id="card3d">
+        <div class="card-face front">
+          <div class="card-hint">word / phrase — tap to reveal</div>
+          <div class="card-word" id="flashWord"></div>
+          <span class="tag" id="flashTag"></span>
+        </div>
+        <div class="card-face back">
+          <div class="card-hint">example sentence</div>
+          <div class="card-sentence" id="flashSentence"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="flash-nav">
+    <button class="fn-btn" id="flashPrev" onclick="flashNav(-1)">← prev</button>
+    <button class="fn-btn" onclick="shuffleDeck()">shuffle</button>
+    <button class="fn-btn" id="flashNext" onclick="flashNav(1)">next →</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <div class="study-header">
+    <button class="back-btn" onclick="goHome()">← back</button>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="quizProg"></div></div>
+    </div>
+    <span class="session-info" id="quizCount"></span>
+  </div>
+  <div class="quiz-body">
+    <div class="quiz-inner">
+      <div class="quiz-q-label">choose the word that completes the sentence</div>
+      <div class="quiz-sentence" id="quizSentence"></div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+      <button class="quiz-next" id="quizNext" onclick="quizNext()">next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW -->
+<div id="review" class="screen">
+  <div class="study-header">
+    <button class="back-btn" onclick="goHome()">← back</button>
+    <span style="font-size:0.68rem;color:var(--muted);font-weight:300;">reference list</span>
+    <span class="session-info" id="reviewCount"></span>
+  </div>
+  <div class="review-body">
+    <div class="review-filter" id="reviewFilter"></div>
+    <div id="reviewList"></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen">
+  <div class="result-inner">
+    <div class="result-score" id="resultScore"></div>
+    <div class="result-label">correct answers</div>
+    <div class="result-actions">
+      <button class="r-btn primary" onclick="startMode('quiz')">try again</button>
+      <button class="r-btn secondary" onclick="goHome()">home</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL = [
+  {w:"since",s:"I started exercising regularly <em>since</em> it improves my health.",cat:"Support Words",type:"support"},
+  {w:"that",s:"He was so exhausted <em>that</em> he fell asleep immediately.",cat:"Support Words",type:"support"},
+  {w:"as",s:"He couldn't come to the party <em>as</em> he was feeling unwell.",cat:"Support Words",type:"support"},
+  {w:"by",s:"<em>By</em> studying hard, she was able to pass the exam.",cat:"Support Words",type:"support"},
+  {w:"and",s:"She is an excellent musician <em>and</em> a talented artist.",cat:"Support Words",type:"support"},
+  {w:"also",s:"He is a talented musician. <em>Also</em>, he is an excellent cook.",cat:"Support Words",type:"support"},
+  {w:"moreover",s:"The proposal is costly. <em>Moreover</em>, it's impractical.",cat:"Support Words",type:"support"},
+  {w:"likewise",s:"She enjoys hiking; <em>likewise</em>, her brother is an outdoor enthusiast.",cat:"Support Words",type:"support"},
+  {w:"equally",s:"Her chemistry teacher is strict; her biology teacher is <em>equally</em> demanding.",cat:"Support Words",type:"support"},
+  {w:"for",s:"She took an umbrella <em>for</em> it looked like rain.",cat:"Support Words",type:"support"},
+  {w:"when",s:"<em>When</em> you eat right and exercise three times a week, your health is bound to improve.",cat:"Support Words",type:"support"},
+  {w:"because",s:"I love pizza <em>because</em> it is great.",cat:"Support Words",type:"support"},
+  {w:"thus",s:"The experiment failed; <em>thus</em>, we need to reconsider our approach.",cat:"Support Words",type:"support"},
+  {w:"through",s:"He was able to overcome his fears <em>through</em> beneficial therapy sessions.",cat:"Support Words",type:"support"},
+  {w:"if",s:"<em>If</em> you invest your money each month, you'll likely be rich in retirement.",cat:"Support Words",type:"support"},
+  {w:"which",s:"She avoided unhealthy habits, <em>which</em> led to a healthy and productive life.",cat:"Support Words",type:"support"},
+  {w:"given",s:"<em>Given</em> his expertise, he was the perfect candidate for the job.",cat:"Support Words",type:"support"},
+  {w:"with",s:"<em>With</em> determination and effort, they achieved their goals.",cat:"Support Words",type:"support"},
+  {w:"whereby",s:"They developed an efficient workflow, <em>whereby</em> productivity increased.",cat:"Support Words",type:"support"},
+  {w:"therefore",s:"It started raining; <em>therefore</em> we canceled the picnic.",cat:"Support Words",type:"support"},
+  {w:"indeed",s:"The food was delicious; <em>indeed</em>, it was all gone in less than an hour.",cat:"Support Words",type:"support"},
+  {w:"then",s:"John exerted much effort in improving his grades. He <em>then</em> graduated with honors.",cat:"Support Words",type:"support"},
+  {w:"who",s:"The company is looking to promote an individual <em>who</em> exudes excellence.",cat:"Support Words",type:"support"},
+  {w:"in",s:"<em>In</em> problematic instances such as these, it's important we assess the damage.",cat:"Support Words",type:"support"},
+  {w:"so",s:"He trained hard, <em>so</em> he won the race.",cat:"Support Words",type:"support"},
+  {w:"like (similarity)",s:"<em>Like</em> a peaceful lake on a beautiful day, her mind was calm.",cat:"Support Words",type:"support"},
+  {w:"like (examples)",s:"Let's look at the successful cases, <em>like</em> the strongest tech companies.",cat:"Support Words",type:"support"},
+  {w:"after",s:"We celebrated <em>after</em> finishing the project successfully.",cat:"Support Words",type:"support"},
+  {w:"whose",s:"Let's recruit the successful people <em>whose</em> proven track records can help our firm.",cat:"Support Words",type:"support"},
+  {w:"where",s:"We found ourselves in a difficult situation <em>where</em> communication broke down.",cat:"Support Words",type:"support"},
+  {w:"seems",s:"The community garden initiative <em>seems</em> poised to bring joy.",cat:"Support Words",type:"support"},
+  {w:"not only…but also",s:"She is <em>not only</em> a brilliant scientist <em>but also</em> a compassionate mentor.",cat:"Support Phrases",type:"phrase"},
+  {w:"in addition",s:"The team received praise for their innovation; <em>in addition</em>, they were awarded a substantial bonus.",cat:"Support Phrases",type:"phrase"},
+  {w:"for this reason",s:"The weather was severe; <em>for this reason</em>, the event was canceled.",cat:"Support Phrases",type:"phrase"},
+  {w:"the more…the more",s:"<em>The more</em> diligent you are, <em>the more</em> successful you will become.",cat:"Support Phrases",type:"phrase"},
+  {w:"serves to",s:"His dedication <em>serves to</em> inspire others to work harder.",cat:"Support Phrases",type:"phrase"},
+  {w:"as well as",s:"She excels in mathematics <em>as well as</em> dominates the basketball court.",cat:"Support Phrases",type:"phrase"},
+  {w:"so…that",s:"The movie was <em>so</em> captivating <em>that</em> everyone was on the edge of their seats.",cat:"Support Phrases",type:"phrase"},
+  {w:"if only",s:"<em>If only</em> he had studied harder, he would have passed the exam.",cat:"Support Phrases",type:"phrase"},
+  {w:"only by",s:"<em>Only by</em> working together can we achieve our goals.",cat:"Support Phrases",type:"phrase"},
+  {w:"resulting from",s:"The confusion <em>resulting from</em> the miscommunication caused delays.",cat:"Support Phrases",type:"phrase"},
+  {w:"in order to",s:"She trained rigorously <em>in order to</em> win the championship.",cat:"Support Phrases",type:"phrase"},
+  {w:"just as",s:"<em>Just as</em> a well-tended garden flourishes, so does a community thrive with care.",cat:"Support Phrases",type:"phrase"},
+  {w:"seem like",s:"The improved policy changes <em>seem like</em> a step in the right direction.",cat:"Support Phrases",type:"phrase"},
+  {w:"no choice but to",s:"The failing business had <em>no choice but to</em> declare bankruptcy and close its doors.",cat:"Support Phrases",type:"phrase"},
+  {w:"only with",s:"<em>Only with</em> hard work and determination can success be achieved.",cat:"Support Phrases",type:"phrase"},
+  {w:"leads to / led to",s:"Their thorough planning <em>led to</em> a flawless execution of the event.",cat:"Support Phrases",type:"phrase"},
+  {w:"as (adj) as it is (adj)",s:"The solution is <em>as</em> effective <em>as it is</em> simple.",cat:"Support Phrases",type:"phrase"},
+  {w:"from this",s:"<em>From this</em> valuable experience, we learned how to tackle the next situation.",cat:"Support Phrases",type:"phrase"},
+  {w:"such as",s:"She noted numerous flaws in the writing, <em>such as</em> grammatical errors and awkward phrasing.",cat:"Support Phrases",type:"phrase"},
+  {w:"in light of",s:"<em>In light of</em> recent successes, the company is expanding its operations.",cat:"Support Phrases",type:"phrase"},
+  {w:"have a tendency toward",s:"The old building <em>has a tendency toward</em> frequent plumbing issues and structural weaknesses.",cat:"Support Phrases",type:"phrase"},
+  {w:"tends to",s:"The dedicated team <em>tends to</em> consistently exceed their project goals.",cat:"Support Phrases",type:"phrase"},
+  {w:"make / made",s:"She smiled warmly, <em>making</em> everyone in the room feel welcome.",cat:"Less Obvious Support",type:"support"},
+  {w:"have / has",s:"He studied hard, <em>having</em> realized the importance of the exam.",cat:"Less Obvious Support",type:"support"},
+  {w:"to",s:"He stayed late at the office <em>to</em> finish the project.",cat:"Less Obvious Support",type:"support"},
+  {w:"show / showing",s:"He hid the report, <em>showing</em> his lack of honesty.",cat:"Less Obvious Support",type:"support"},
+  {w:"demonstrate / demonstrating",s:"She ignored the warnings, <em>demonstrating</em> her disregard for safety.",cat:"Less Obvious Support",type:"support"},
+  {w:"suggest",s:"His constant lateness <em>suggests</em> a lack of commitment.",cat:"Less Obvious Support",type:"support"},
+  {w:"render / has rendered",s:"The software malfunction <em>renders</em> the system useless.",cat:"Less Obvious Support",type:"support"},
+  {w:"poses",s:"The broken bridge <em>poses</em> a serious risk to travelers.",cat:"Less Obvious Support",type:"support"},
+  {w:"but",s:"The presentation was informative <em>but</em> overly long and tedious.",cat:"Contrast Words",type:"contrast"},
+  {w:"despite",s:"<em>Despite</em> the rain, the outdoor concert was a huge success.",cat:"Contrast Words",type:"contrast"},
+  {w:"though",s:"He is highly skilled <em>though</em> often unreliable.",cat:"Contrast Words",type:"contrast"},
+  {w:"yet",s:"The book was boring <em>yet</em> incredibly insightful in its final chapters.",cat:"Contrast Words",type:"contrast"},
+  {w:"unless",s:"The project will fail <em>unless</em> everyone commits to working together.",cat:"Contrast Words",type:"contrast"},
+  {w:"although",s:"<em>Although</em> she is very talented, she lacks experience.",cat:"Contrast Words",type:"contrast"},
+  {w:"however",s:"The trip was exhausting; <em>however</em>, the experiences were unforgettable.",cat:"Contrast Words",type:"contrast"},
+  {w:"rather",s:"She chose to rest <em>rather</em> than finish the assignment.",cat:"Contrast Words",type:"contrast"},
+  {w:"instead",s:"He was supposed to study; <em>instead</em>, he watched movies all night.",cat:"Contrast Words",type:"contrast"},
+  {w:"unlike",s:"<em>Unlike</em> his sister, who is diligent, he tends to procrastinate.",cat:"Contrast Words",type:"contrast"},
+  {w:"even with",s:"<em>Even with</em> her busy schedule, she managed to excel in her studies.",cat:"Contrast Words",type:"contrast"},
+  {w:"even though",s:"<em>Even though</em> the weather was terrible, we had a wonderful time.",cat:"Contrast Words",type:"contrast"},
+  {w:"even as",s:"<em>Even as</em> he struggled, he remained optimistic.",cat:"Contrast Words",type:"contrast"},
+  {w:"even in",s:"<em>Even in</em> difficult times, she found reasons to smile.",cat:"Contrast Words",type:"contrast"},
+  {w:"even if",s:"She plans to attend the event <em>even if</em> she feels unwell.",cat:"Contrast Words",type:"contrast"},
+  {w:"than",s:"The new software is more user-friendly <em>than</em> its outdated predecessor.",cat:"Contrast Words",type:"contrast"},
+  {w:"even when",s:"She stays calm <em>even when</em> faced with challenges.",cat:"Contrast Words",type:"contrast"},
+  {w:"whatever",s:"<em>Whatever</em> criticisms you throw at us, we will stay positive.",cat:"Contrast Words",type:"contrast"},
+  {w:"regardless of",s:"<em>Regardless of</em> the obstacles, they achieved their goal.",cat:"Contrast Words",type:"contrast"},
+  {w:"without",s:"<em>Without</em> his guidance, the team felt lost.",cat:"Contrast Words",type:"contrast"},
+  {w:"notwithstanding",s:"<em>Notwithstanding</em> the difficulties, they completed the project on time.",cat:"Contrast Words",type:"contrast"},
+  {w:"nevertheless",s:"The task was daunting; <em>nevertheless</em>, they succeeded.",cat:"Contrast Words",type:"contrast"},
+  {w:"while",s:"The product is high-quality <em>while</em> the customer service is lacking.",cat:"Contrast Words",type:"contrast"},
+  {w:"until",s:"<em>Until</em> you get an A on your test, you won't be able to use your phone at night.",cat:"Contrast Words",type:"contrast"},
+  {w:"stark contrast",s:"The serene countryside was in <em>stark contrast</em> to the bustling city.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"on the other hand",s:"The project was delivered on time; <em>on the other hand</em>, the quality was subpar.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"for all the",s:"<em>For all the</em> benefits of remote work, it can also lead to feelings of isolation.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"taken a turn",s:"The weather had been pleasant but suddenly <em>taken a turn</em> for the worse.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"by contrast",s:"The new software is user-friendly; <em>by contrast</em>, the old version was complicated and slow.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"rather than",s:"He chose to rest <em>rather than</em> push himself and risk injury.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"only to",s:"She worked hard on the project <em>only to</em> find out it was canceled.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"far from",s:"<em>Far from</em> being a failure, the project turned out to be a great success.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"in spite of",s:"<em>In spite of</em> the challenges, they managed to achieve their goals.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"force to",s:"The bullies who tormented kids were <em>forced to</em> apologize to the entire school.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"on the contrary",s:"He thought the exam would be easy; <em>on the contrary</em>, it was extremely difficult.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"turn into",s:"The peaceful protest <em>turned into</em> a chaotic scene when violence erupted.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"sharp contrast",s:"The vibrant artwork was in <em>sharp contrast</em> to the dull surroundings.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"to be sure",s:"The task is difficult, <em>to be sure</em>, but it's not impossible.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"I do admit",s:"<em>I do admit</em> the movie had some good scenes, but overall it was disappointing.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"I do concede",s:"<em>I do concede</em> that he is talented, although his methods are unorthodox.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"I do acknowledge",s:"<em>I do acknowledge</em> her hard work, even if the results were not perfect.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"in fact",s:"The project seemed daunting at first; <em>in fact</em>, it turned out to be quite manageable.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"no matter",s:"<em>No matter</em> how hard he tried, he couldn't solve the problem.",cat:"Contrast Phrases",type:"contrast"},
+  {w:"belie",s:"His calm demeanor <em>belies</em> his underlying anxiety.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"balance",s:"The humor in the story <em>balances</em> well with its sadness.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"oscillate",s:"His mood <em>oscillates</em> between happiness and despair.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"ironically",s:"<em>Ironically</em>, the safest car on the market had the most recalls.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"paradoxically",s:"<em>Paradoxically</em>, the more he learns, the less confident he feels.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"remarkably",s:"<em>Remarkably</em>, the smallest player on the team scored the most goals.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"puzzling",s:"It is <em>puzzling</em> that he excels in practice but struggles during actual games.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"surprisingly",s:"<em>Surprisingly</em>, the least experienced candidate performed the best.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"supposed",s:"He was <em>supposed</em> to be the expert, but he didn't know the basics.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"versus",s:"It's a classic case of quality <em>versus</em> quantity.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"wish",s:"John <em>wished</em> that he would never experience war; the war began the next day.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"hope",s:"Frank <em>hoped</em> that he'd be rich; his small apartment was a reminder that he wasn't.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"oddly",s:"<em>Oddly</em>, the simplest solution was the hardest to find.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"pendulum",s:"His decisions swing like a <em>pendulum</em> between caution and recklessness.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"counter",s:"His cautious approach <em>counters</em> his frequent reckless decisions.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"counterintuitive",s:"It's <em>counterintuitive</em> that exercise can increase your energy levels when you're tired.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"curious",s:"It's <em>curious</em> that the more he eats, the thinner he gets.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"admittedly",s:"Pizza is amazing. <em>Admittedly</em>, it is unhealthy.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"unexpectedly",s:"<em>Unexpectedly</em>, the quietest person in the room had the most to say.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"typically",s:"<em>Typically</em> he is sad; today, he is happy.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"transform",s:"Her guidance helped <em>transform</em> a struggling student into a top performer.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"prevent",s:"Lack of funding <em>prevents</em> the project from moving forward.",cat:"Less Obvious Contrast",type:"contrast"},
+  {w:"nothing but",s:"He is <em>nothing but</em> happy. = He is happy.",cat:"Don't Change Logic",type:"logic"},
+  {w:"a few",s:"I have <em>a few</em> friends. = I have friends.",cat:"Don't Change Logic",type:"logic"},
+  {w:"little more than",s:"She is <em>little more than</em> a bully. = She is a bully.",cat:"Don't Change Logic",type:"logic"},
+  {w:"just",s:"He is <em>just</em> a child. = He is a child.",cat:"Don't Change Logic",type:"logic"},
+  {w:"simply",s:"He is <em>simply</em> hungry. = He is hungry.",cat:"Don't Change Logic",type:"logic"},
+  {w:"merely",s:"It was <em>merely</em> a suggestion. = It was a suggestion.",cat:"Don't Change Logic",type:"logic"},
+  {w:"nothing more than",s:"You are <em>nothing more than</em> a friend. = You are a friend.",cat:"Don't Change Logic",type:"logic"},
+  {w:"no more than",s:"He is <em>no more than</em> a beginner. = He is a beginner.",cat:"Don't Change Logic",type:"logic"},
+  {w:"but a",s:"It is <em>but a</em> rose. = It is a rose.",cat:"Don't Change Logic",type:"logic"},
+  {w:"virtually",s:"The task is <em>virtually</em> complete. = The task is complete.",cat:"Don't Change Logic",type:"logic"},
+  {w:"a little",s:"I have <em>a little</em> money. = I have money.",cat:"Don't Change Logic",type:"logic"},
+  {w:"not without",s:"The task was <em>not without</em> challenges. = The task had challenges.",cat:"Don't Change Logic",type:"logic"},
+  {w:"not unlike",s:"This is <em>not unlike</em> you. = This is like you.",cat:"Don't Change Logic",type:"logic"},
+  {w:"beyond doubt",s:"He is <em>beyond doubt</em> a nice guy. = He is a nice guy.",cat:"Don't Change Logic",type:"logic"},
+  {w:"without question",s:"She is <em>without question</em> beautiful. = She is beautiful.",cat:"Don't Change Logic",type:"logic"},
+  {w:"very",s:"I am <em>very</em> sleepy. = I am sleepy.",cat:"Don't Change Logic",type:"logic"},
+  {w:"extremely",s:"Dogs are <em>extremely</em> cool. = Dogs are cool.",cat:"Don't Change Logic",type:"logic"},
+  {w:"anything but",s:"He is <em>anything but</em> happy. = He is not happy.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"little",s:"He has <em>little</em> money. = He has no money.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"few",s:"She has <em>few</em> problems. = She has no problems.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"everything but",s:"James is <em>everything but</em> nice. = James is not nice.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"rarely",s:"This <em>rarely</em> succeeds. = This will not succeed.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"less",s:"John is <em>less</em> greedy. = John is not greedy.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"yet to",s:"We have <em>yet to</em> clean the bathroom. = We have not cleaned the bathroom.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"hardly ever",s:"Sarah <em>hardly ever</em> sleeps early. = Sarah doesn't sleep early.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"scarcely",s:"Aditya <em>scarcely</em> remembers others' names. = Aditya doesn't remember others' names.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"hardly",s:"This could <em>hardly</em> be described as good. = This cannot be described as good.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"could have",s:"I <em>could have</em> passed the test. = I didn't pass the test.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"would have",s:"I <em>would have</em> won the fight. = I did not win the fight.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"might have",s:"I <em>might have</em> accomplished much. = I did not accomplish much.",cat:"Mean 'Not' or 'No'",type:"logic"},
+  {w:"even",s:"Her room is messy, <em>even</em> a pigsty.",cat:"Extreme Words",type:"extreme"},
+  {w:"eventually",s:"They started fighting and <em>eventually</em> divorced.",cat:"Extreme Words",type:"extreme"},
+  {w:"at best…at worst",s:"John is <em>at best</em> ignorant; <em>at worst</em>, he's an idiot.",cat:"Extreme Words",type:"extreme"},
+  {w:"ultimately",s:"Jake was talented; he <em>ultimately</em> became one of the greats.",cat:"Extreme Words",type:"extreme"},
+  {w:"go so far as",s:"She's beautiful; I'd <em>go so far as to say</em> she's a supermodel.",cat:"Extreme Words",type:"extreme"},
+  {w:"downright",s:"Jim isn't very nice; sometimes he's <em>downright</em> nasty.",cat:"Extreme Words",type:"extreme"},
+  {w:"at least…at most",s:"This project is <em>at the very least</em> a waste of time; <em>at most</em> it's going to bankrupt the company.",cat:"Extreme Words",type:"extreme"},
+  {w:"stand out",s:"In a room of awesome people, Sarah <em>stood out</em> as the best.",cat:"Extreme Words",type:"extreme"},
+  {w:"indeed…almost",s:"It was a dangerous hike; <em>indeed</em>, we <em>almost</em> died.",cat:"Extreme Words",type:"extreme"},
+  {w:"let alone",s:"He could barely run a mile, <em>let alone</em> a marathon.",cat:"Extreme Words",type:"extreme"},
+  {w:"this / these / that / those",s:"The team worked hard. <em>This</em> dedication led to their success.",cat:"Previously Referenced",type:"ref"},
+  {w:"his / her / its / their",s:"Maria submitted <em>her</em> report early; <em>it</em> impressed the committee.",cat:"Previously Referenced",type:"ref"},
+  {w:"equal / equally",s:"Both candidates were talented; <em>equally</em>, both had weaknesses.",cat:"Previously Referenced",type:"ref"},
+  {w:"likewise / similarly",s:"The first experiment succeeded; <em>likewise</em>, the second proved effective.",cat:"Previously Referenced",type:"ref"},
+  {w:"aforementioned",s:"The <em>aforementioned</em> policy changes had a significant impact.",cat:"Previously Referenced",type:"ref"},
+  {w:"such / the",s:"<em>Such</em> dedication is rare. <em>The</em> commitment inspired the whole team.",cat:"Previously Referenced",type:"ref"},
+  {w:"period  .",s:"The festival was a tremendous success. <em>It attracted thousands of visitors</em> and boosted local morale.",cat:"Support Punctuation",type:"punct"},
+  {w:"semi-colon  ;",s:"The team worked late into the night<em>;</em> they were determined to finish the project.",cat:"Support Punctuation",type:"punct"},
+  {w:"colon  :",s:"She has many talents<em>:</em> she is a skilled pianist and an excellent painter.",cat:"Support Punctuation",type:"punct"},
+  {w:"comma  ,",s:"The charity event was a huge success<em>,</em> bringing in donations and raising awareness.",cat:"Support Punctuation",type:"punct"},
+  {w:"dash  —",s:"The neglected park<em>—filled with litter and overgrown weeds—</em>was a sad sight.",cat:"Support Punctuation",type:"punct"},
+  {w:"parentheses  ()",s:"The dilapidated building <em>(with its broken windows and graffiti-covered walls)</em> was an eyesore.",cat:"Support Punctuation",type:"punct"},
+];
+
+const CATS = [...new Set(ALL.map(c => c.cat))];
+let selectedCats = new Set(CATS);
+let currentDeck = [];
+let flashIdx = 0, flashFlipped = false;
+let quizDeck = [], quizIdx = 0, quizScore = 0, quizAnswered = false;
+let revFilter = "All";
+
+function init() {
+  const cg = document.getElementById("catGrid");
+  ["All", ...CATS].forEach(cat => {
+    const p = document.createElement("button");
+    p.className = "cat-pill" + (cat === "All" ? " sel" : "");
+    p.textContent = cat.toLowerCase();
+    p.onclick = () => toggleCat(cat, p);
+    cg.appendChild(p);
+  });
+  buildReviewFilter();
+}
+
+function toggleCat(cat, el) {
+  if (cat === "All") {
+    selectedCats = new Set(CATS);
+    document.querySelectorAll(".cat-pill").forEach((p, i) => p.classList.toggle("sel", i === 0));
+  } else {
+    document.querySelector(".cat-pill").classList.remove("sel");
+    if (selectedCats.has(cat)) {
+      selectedCats.delete(cat);
+      el.classList.remove("sel");
+      if (selectedCats.size === 0) {
+        selectedCats = new Set(CATS);
+        document.querySelectorAll(".cat-pill").forEach((p, i) => { p.classList.toggle("sel", i === 0); });
+      }
+    } else {
+      selectedCats.add(cat);
+      el.classList.add("sel");
+    }
+  }
+}
+
+function getFiltered() { return ALL.filter(c => selectedCats.has(c.cat)); }
+
+function goHome() {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("home").classList.add("active");
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function startMode(mode) {
+  const filtered = getFiltered();
+  if (!filtered.length) return;
+  if (mode === "flash") {
+    currentDeck = shuffle([...filtered]);
+    flashIdx = 0; flashFlipped = false;
+    renderFlash();
+    showScreen("flash");
+  } else if (mode === "quiz") {
+    quizDeck = shuffle([...filtered]);
+    quizIdx = 0; quizScore = 0; quizAnswered = false;
+    renderQuiz();
+    showScreen("quiz");
+  } else if (mode === "review") {
+    renderReview();
+    showScreen("review");
+  }
+}
+
+function renderFlash() {
+  const c = currentDeck[flashIdx];
+  document.getElementById("flashWord").textContent = c.w;
+  const tag = document.getElementById("flashTag");
+  tag.textContent = c.cat.toLowerCase();
+  tag.className = "tag " + c.type;
+  document.getElementById("flashSentence").innerHTML = c.s + `<small>${c.cat}</small>`;
+  const p = (flashIdx + 1) / currentDeck.length * 100;
+  document.getElementById("flashProg").style.width = p + "%";
+  document.getElementById("flashCount").textContent = `${flashIdx + 1} / ${currentDeck.length}`;
+  document.getElementById("flashPrev").disabled = flashIdx === 0;
+  document.getElementById("flashNext").disabled = flashIdx === currentDeck.length - 1;
+  flashFlipped = false;
+  document.getElementById("card3d").classList.remove("flipped");
+}
+
+function flipCard() { flashFlipped = !flashFlipped; document.getElementById("card3d").classList.toggle("flipped", flashFlipped); }
+function flashNav(dir) { flashIdx = Math.max(0, Math.min(currentDeck.length - 1, flashIdx + dir)); renderFlash(); }
+function shuffleDeck() { currentDeck = shuffle([...currentDeck]); flashIdx = 0; renderFlash(); }
+
+function renderQuiz() {
+  if (quizIdx >= quizDeck.length) { showResult(); return; }
+  const c = quizDeck[quizIdx];
+  quizAnswered = false;
+
+  const plain = c.s.replace(/<em>/g, "").replace(/<\/em>/g, "");
+  const blankSentence = plain.replace(c.w, '<span class="blank"></span>');
+  document.getElementById("quizSentence").innerHTML = blankSentence;
+
+  const pool = quizDeck.filter((_, i) => i !== quizIdx);
+  const distractors = shuffle(pool).slice(0, 3).map(x => x.w);
+  const opts = shuffle([c.w, ...distractors]);
+
+  const container = document.getElementById("quizOptions");
+  container.innerHTML = "";
+  opts.forEach(opt => {
+    const b = document.createElement("button");
+    b.className = "quiz-opt";
+    b.textContent = opt;
+    b.onclick = () => checkAnswer(opt, c.w, b);
+    container.appendChild(b);
+  });
+
+  document.getElementById("quizFeedback").textContent = "";
+  document.getElementById("quizNext").classList.remove("show");
+  const p = (quizIdx + 1) / quizDeck.length * 100;
+  document.getElementById("quizProg").style.width = p + "%";
+  document.getElementById("quizCount").textContent = `${quizIdx + 1} / ${quizDeck.length}`;
+}
+
+function checkAnswer(chosen, correct, btn) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  document.querySelectorAll(".quiz-opt").forEach(b => {
+    b.classList.add("locked");
+    if (b.textContent === correct) b.classList.add("correct");
+  });
+  if (chosen === correct) {
+    quizScore++;
+    document.getElementById("quizFeedback").textContent = "correct.";
+  } else {
+    btn.classList.add("wrong");
+    document.getElementById("quizFeedback").textContent = `not quite — the answer is: ${correct}`;
+  }
+  document.getElementById("quizNext").classList.add("show");
+}
+
+function quizNext() { quizIdx++; renderQuiz(); }
+
+function showResult() {
+  document.getElementById("resultScore").textContent = `${quizScore}/${quizDeck.length}`;
+  showScreen("result");
+}
+
+function buildReviewFilter() {
+  const rf = document.getElementById("reviewFilter");
+  ["All", ...CATS].forEach(cat => {
+    const p = document.createElement("button");
+    p.className = "rev-pill" + (cat === "All" ? " sel" : "");
+    p.textContent = cat.toLowerCase();
+    p.onclick = () => {
+      revFilter = cat;
+      document.querySelectorAll(".rev-pill").forEach(x => {
+        x.classList.toggle("sel", x.textContent === cat.toLowerCase() || (cat === "All" && x.textContent === "all"));
+      });
+      renderReview();
+    };
+    rf.appendChild(p);
+  });
+}
+
+function renderReview() {
+  const filtered = ALL.filter(c => revFilter === "All" ? selectedCats.has(c.cat) : c.cat === revFilter);
+  document.getElementById("reviewCount").textContent = `${filtered.length} words`;
+  const byGroup = {};
+  filtered.forEach(c => { if (!byGroup[c.cat]) byGroup[c.cat] = []; byGroup[c.cat].push(c); });
+  const list = document.getElementById("reviewList");
+  list.innerHTML = "";
+  Object.entries(byGroup).forEach(([group, items]) => {
+    const div = document.createElement("div");
+    div.className = "review-group";
+    div.innerHTML = `<div class="review-group-title">${group}</div>`;
+    items.forEach(c => {
+      const row = document.createElement("div");
+      row.className = "review-item";
+      row.innerHTML = `<div class="review-word">${c.w}</div><div class="review-sentence">${c.s}</div>`;
+      div.appendChild(row);
+    });
+    list.appendChild(div);
+  });
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+init();
+</script>
+</body>
+</html>
