@@ -1,0 +1,31 @@
+.stats-card {
+    margin-top: 20px;
+    padding: 18px;
+    border: 1px solid #e7e4df;
+    border-radius: 18px;
+    background: white;
+
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+
+    font-size: 0.9rem;
+}
+
+.stat {
+    text-align: center;
+}
+
+.stat-number {
+    display: block;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #111;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #999;
+}

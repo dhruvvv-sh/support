@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="stylesheet" href="style.css">
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-L1G06J78T7"></script>
 <script>
@@ -183,6 +184,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 
     <p class="section-label">filter by category</p>
     <div class="cat-wrap" id="catGrid"></div>
+    <div id="stats" class="stats-card"></div>
   </div>
 </div>
 
@@ -212,7 +214,15 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
   </div>
   <div class="flash-nav">
     <button class="fn-btn" id="flashPrev" onclick="flashNav(-1)">← prev</button>
-    <button class="fn-btn" onclick="shuffleDeck()">shuffle</button>
+    <button class="fn-btn" onclick="markCard(false)">
+    learning
+    </button>
+    <button class="fn-btn" onclick="markCard(true)">
+        known
+    </button>
+    <button class="fn-btn" onclick="shuffleDeck()">
+        shuffle
+    </button>
     <button class="fn-btn" id="flashNext" onclick="flashNav(1)">next →</button>
   </div>
 </div>

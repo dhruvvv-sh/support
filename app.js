@@ -1,6 +1,8 @@
+let knownWords = load("knownWords", []);
+let missedWords = load("missedWords", []);
+let favorites = load("favorites", []);
 let selectedCats = new Set(CATS);
 let currentDeck = [];
-
 let flashIdx = 0;
 let flashFlipped = false;
 
@@ -13,6 +15,7 @@ let revFilter = "All";
 
 function init() {
   const cg = document.getElementById("catGrid");
+
   ["All", ...CATS].forEach(cat => {
     const p = document.createElement("button");
     p.className = "cat-pill" + (cat === "All" ? " sel" : "");
@@ -20,9 +23,59 @@ function init() {
     p.onclick = () => toggleCat(cat, p);
     cg.appendChild(p);
   });
-  buildReviewFilter();
-}
 
+  buildReviewFilter();
+
+  updateStats();   // <- add this
+}
+function updateStats() {
+    const stats = document.getElementById("stats");
+
+    if (!stats) return;
+
+    const mastery = ALL.length
+        ? Math.round((knownWords.length / ALL.length) * 100)
+        : 0;
+
+    stats.innerHTML = `
+    <div class="stat">
+        <span class="stat-number">${knownWords.length}</span>
+        <span class="stat-label">Known</span>
+    </div>
+
+    <div class="stat">
+        <span class="stat-number">${missedWords.length}</span>
+        <span class="stat-label">Learning</span>
+    </div>
+
+    <div class="stat">
+        <span class="stat-number">${mastery}%</span>
+        <span class="stat-label">Mastery</span>
+    </div>
+    `;
+}
+function markCard(known) {
+    const word = currentDeck[flashIdx].w;
+
+    if (known) {
+        if (!knownWords.includes(word)) {
+            knownWords.push(word);
+            save("knownWords", knownWords);
+        }
+    } else {
+        if (!missedWords.includes(word)) {
+            missedWords.push(word);
+            save("missedWords", missedWords);
+        }
+    }
+
+    updateStats();
+
+    if (flashIdx < currentDeck.length - 1) {
+        flashIdx++;
+        renderFlash();
+    }
+}
 function toggleCat(cat, el) {
   if (cat === "All") {
     selectedCats = new Set(CATS);
