@@ -1,6 +1,8 @@
 let knownWords = load("knownWords", []);
 let missedWords = load("missedWords", []);
 let favorites = load("favorites", []);
+let wordMeta = loadJSON("wordMeta", {});
+let dailyLog = loadJSON("dailyLog", { date: "", learned: [] });
 let selectedCats = new Set(CATS);
 let currentDeck = [];
 let flashIdx = 0;
@@ -12,6 +14,113 @@ let quizScore = 0;
 let quizAnswered = false;
 
 let revFilter = "All";
+let sessionStartKnown = new Set();
+let sessionNewlyKnown = [];
+
+const SRS_GAP_MS = [0, 3 * 60000, 15 * 60000, 60 * 60000, 6 * 3600000, 24 * 3600000];
+
+function getScopeWords() {
+  return ALL.filter(c => selectedCats.has(c.cat));
+}
+
+function setWordStatus(word, status) {
+  const knownIdx = knownWords.indexOf(word);
+  const missedIdx = missedWords.indexOf(word);
+
+  if (status === "known") {
+    if (knownIdx === -1) knownWords.push(word);
+    if (missedIdx !== -1) missedWords.splice(missedIdx, 1);
+  } else if (status === "learning") {
+    if (missedIdx === -1) missedWords.push(word);
+    if (knownIdx !== -1) knownWords.splice(knownIdx, 1);
+  }
+
+  save("knownWords", knownWords);
+  save("missedWords", missedWords);
+}
+
+function getWordStatus(word) {
+  if (knownWords.includes(word)) return "known";
+  if (missedWords.includes(word)) return "learning";
+  return "new";
+}
+
+function getWordMeta(word) {
+  if (!wordMeta[word]) wordMeta[word] = { streak: 0, nextDue: 0 };
+  return wordMeta[word];
+}
+
+function recordReview(word, correct) {
+  const meta = getWordMeta(word);
+  meta.lastSeen = Date.now();
+  if (correct) {
+    meta.streak = Math.min(meta.streak + 1, SRS_GAP_MS.length - 1);
+    meta.nextDue = Date.now() + SRS_GAP_MS[meta.streak];
+  } else {
+    meta.streak = 0;
+    meta.nextDue = Date.now();
+  }
+  save("wordMeta", wordMeta);
+}
+
+function buildStudyDeck(cards) {
+  const now = Date.now();
+  const due = [], learning = [], fresh = [], known = [];
+
+  cards.forEach(c => {
+    const st = getWordStatus(c.w);
+    if (st === "known") known.push(c);
+    else if (st === "learning") {
+      if (getWordMeta(c.w).nextDue <= now) due.push(c);
+      else learning.push(c);
+    } else fresh.push(c);
+  });
+
+  due.sort((a, b) => getWordMeta(a.w).nextDue - getWordMeta(b.w).nextDue);
+  shuffle(learning);
+  shuffle(fresh);
+  shuffle(known);
+
+  const deck = [...due, ...learning, ...fresh];
+  if (due.length > 1) deck.push(...shuffle([...due]));
+  return deck.length ? deck : shuffle([...cards]);
+}
+
+function startSession() {
+  sessionStartKnown = new Set(knownWords);
+  sessionNewlyKnown = [];
+}
+
+function onWordLearned(word) {
+  if (!sessionStartKnown.has(word) && !sessionNewlyKnown.includes(word)) {
+    sessionNewlyKnown.push(word);
+    recordDailyLearned(word);
+  }
+}
+
+function recordDailyLearned(word) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (dailyLog.date !== today) dailyLog = { date: today, learned: [] };
+  if (!dailyLog.learned.includes(word)) dailyLog.learned.push(word);
+  save("dailyLog", dailyLog);
+}
+
+function getTodayLearnedCount() {
+  const today = new Date().toISOString().slice(0, 10);
+  return dailyLog.date === today ? dailyLog.learned.length : 0;
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = document.getElementById("themeToggle");
+  if (btn) btn.textContent = theme === "dark" ? "☀" : "◐";
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(next);
+  save("theme", next);
+}
 
 function init() {
   const cg = document.getElementById("catGrid");
@@ -25,56 +134,101 @@ function init() {
   });
 
   buildReviewFilter();
-
-  updateStats();   // <- add this
+  applyTheme(loadJSON("theme", "light"));
+  updateStats();
+  updateStudyModes();
 }
+
 function updateStats() {
-    const stats = document.getElementById("stats");
+  const scope = getScopeWords();
+  const scopeSet = new Set(scope.map(c => c.w));
+  const knownInScope = knownWords.filter(w => scopeSet.has(w)).length;
+  const learningInScope = missedWords.filter(w => scopeSet.has(w)).length;
+  const newInScope = Math.max(0, scope.length - knownInScope - learningInScope);
+  const mastery = scope.length ? Math.round(knownInScope / scope.length * 100) : 0;
+  const total = scope.length || 1;
 
-    if (!stats) return;
+  const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  set("statPct", `${mastery}%`);
+  set("statKnown", knownInScope);
+  set("statLearning", learningInScope);
+  set("statNew", newInScope);
+  set("statScope", `${knownInScope + learningInScope + newInScope} words in filter`);
 
-    const mastery = ALL.length
-        ? Math.round((knownWords.length / ALL.length) * 100)
-        : 0;
-
-    stats.innerHTML = `
-    <div class="stat">
-        <span class="stat-number">${knownWords.length}</span>
-        <span class="stat-label">Known</span>
-    </div>
-
-    <div class="stat">
-        <span class="stat-number">${missedWords.length}</span>
-        <span class="stat-label">Learning</span>
-    </div>
-
-    <div class="stat">
-        <span class="stat-number">${mastery}%</span>
-        <span class="stat-label">Mastery</span>
-    </div>
-    `;
+  const segKnown = document.getElementById("statSegKnown");
+  const segLearning = document.getElementById("statSegLearning");
+  const knownPct = knownInScope / total * 100;
+  const learningPct = learningInScope / total * 100;
+  if (segKnown) segKnown.style.width = knownInScope ? `${Math.max(knownPct, 0.8)}%` : "0%";
+  if (segLearning) segLearning.style.width = learningInScope ? `${Math.max(learningPct, 0.8)}%` : "0%";
 }
+
+function showResetConfirm() {
+  const confirm = document.getElementById("statConfirm");
+  const legend = document.getElementById("statsLegend");
+  const btn = document.getElementById("statResetBtn");
+  if (confirm) confirm.hidden = false;
+  if (legend) legend.hidden = true;
+  if (btn) btn.hidden = true;
+}
+
+function cancelReset() {
+  const confirm = document.getElementById("statConfirm");
+  const legend = document.getElementById("statsLegend");
+  const btn = document.getElementById("statResetBtn");
+  if (confirm) confirm.hidden = true;
+  if (legend) legend.hidden = false;
+  if (btn) btn.hidden = false;
+}
+
+function updateStudyModes() {
+  const scope = getScopeWords();
+  const now = Date.now();
+
+  const learningRow = document.getElementById("learningModeRow");
+  if (learningRow) {
+    const learning = scope.filter(c => missedWords.includes(c.w));
+    const due = learning.filter(c => getWordMeta(c.w).nextDue <= now);
+    learningRow.style.display = learning.length ? "flex" : "none";
+    learningRow.querySelector(".learning-count").textContent = learning.length;
+    const dueEl = learningRow.querySelector(".due-count");
+    if (dueEl) dueEl.textContent = due.length;
+  }
+
+  const unknownRow = document.getElementById("unknownModeRow");
+  if (unknownRow) {
+    const count = scope.filter(c => getWordStatus(c.w) === "new").length;
+    unknownRow.style.display = count ? "flex" : "none";
+    unknownRow.querySelector(".unknown-count").textContent = count;
+  }
+}
+
+function confirmReset() {
+  knownWords = [];
+  missedWords = [];
+  wordMeta = {};
+  dailyLog = { date: "", learned: [] };
+  save("knownWords", knownWords);
+  save("missedWords", missedWords);
+  save("wordMeta", wordMeta);
+  save("dailyLog", dailyLog);
+  cancelReset();
+  updateStats();
+  updateStudyModes();
+}
+
 function markCard(known) {
-    const word = currentDeck[flashIdx].w;
+  const word = currentDeck[flashIdx].w;
+  setWordStatus(word, known ? "known" : "learning");
+  recordReview(word, known);
+  if (known) onWordLearned(word);
+  updateStats();
+  updateStudyModes();
 
-    if (known) {
-        if (!knownWords.includes(word)) {
-            knownWords.push(word);
-            save("knownWords", knownWords);
-        }
-    } else {
-        if (!missedWords.includes(word)) {
-            missedWords.push(word);
-            save("missedWords", missedWords);
-        }
-    }
-
-    updateStats();
-
-    if (flashIdx < currentDeck.length - 1) {
-        flashIdx++;
-        renderFlash();
-    }
+  if (flashIdx < currentDeck.length - 1) {
+    flashIdx++;
+    renderFlash();
+  }
 }
 function toggleCat(cat, el) {
   if (cat === "All") {
@@ -92,12 +246,16 @@ function toggleCat(cat, el) {
 
     el.classList.add("sel");
   }
+  updateStats();
+  updateStudyModes();
 }
 function getFiltered() { return ALL.filter(c => selectedCats.has(c.cat)); }
 
 function goHome() {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById("home").classList.add("active");
+  updateStats();
+  updateStudyModes();
 }
 
 function showScreen(id) {
@@ -105,23 +263,38 @@ function showScreen(id) {
   document.getElementById(id).classList.add("active");
 }
 
-function startMode(mode) {
-  const filtered = getFiltered();
+function startMode(mode, deckOverride) {
+  const filtered = deckOverride || getFiltered();
   if (!filtered.length) return;
+  startSession();
   if (mode === "flash") {
-    currentDeck = shuffle([...filtered]);
+    currentDeck = buildStudyDeck([...filtered]);
     flashIdx = 0; flashFlipped = false;
     renderFlash();
     showScreen("flash");
   } else if (mode === "quiz") {
-    quizDeck = shuffle([...filtered]);
+    quizDeck = buildStudyDeck([...filtered]);
     quizIdx = 0; quizScore = 0; quizAnswered = false;
     renderQuiz();
     showScreen("quiz");
   } else if (mode === "review") {
+    const search = document.getElementById("reviewSearch");
+    if (search) search.value = "";
     renderReview();
     showScreen("review");
   }
+}
+
+function startLearningMode(mode) {
+  const learning = getFiltered().filter(c => missedWords.includes(c.w));
+  if (!learning.length) return;
+  startMode(mode, buildStudyDeck([...learning]));
+}
+
+function startUnknownMode(mode) {
+  const unknown = getFiltered().filter(c => getWordStatus(c.w) === "new");
+  if (!unknown.length) return;
+  startMode(mode, shuffle([...unknown]));
 }
 
 function renderFlash() {
@@ -221,28 +394,21 @@ function checkAnswer(chosen, card, btn) {
 
   if (chosen === correct) {
     quizScore++;
-    if (!knownWords.includes(correct)) {
-      knownWords.push(correct);
-      save("knownWords", knownWords);
-    }
-    const idx = missedWords.indexOf(correct);
-    if (idx !== -1) {
-      missedWords.splice(idx, 1);
-      save("missedWords", missedWords);
-    }
+    setWordStatus(correct, "known");
+    recordReview(correct, true);
+    onWordLearned(correct);
     document.getElementById("quizFeedback").textContent = "correct — see how it fits in the sentence.";
     document.getElementById("quizFeedback").className = "quiz-feedback correct-msg";
   } else {
     btn.classList.add("wrong");
-    if (!missedWords.includes(correct)) {
-      missedWords.push(correct);
-      save("missedWords", missedWords);
-    }
+    setWordStatus(correct, "learning");
+    recordReview(correct, false);
     document.getElementById("quizFeedback").textContent = `not quite — the answer is "${correct}".`;
     document.getElementById("quizFeedback").className = "quiz-feedback wrong-msg";
   }
 
   updateStats();
+  updateStudyModes();
   document.getElementById("quizNext").classList.add("show");
 }
 
@@ -252,6 +418,30 @@ function showResult() {
   const pct = quizDeck.length ? Math.round(quizScore / quizDeck.length * 100) : 0;
   document.getElementById("resultScore").textContent = `${quizScore}/${quizDeck.length}`;
   document.getElementById("resultPct").textContent = `${pct}%`;
+
+  const summary = document.getElementById("resultSummary");
+  const todayCount = getTodayLearnedCount();
+  const sessionCount = sessionNewlyKnown.length;
+
+  if (sessionCount > 0) {
+    summary.textContent = sessionCount === 1
+      ? "you learned 1 new word this session"
+      : `you learned ${sessionCount} new words this session`;
+    summary.hidden = false;
+  } else {
+    summary.hidden = true;
+  }
+
+  const daily = document.getElementById("resultDaily");
+  if (todayCount > 0) {
+    daily.textContent = todayCount === 1
+      ? "1 word learned today"
+      : `${todayCount} words learned today`;
+    daily.hidden = false;
+  } else {
+    daily.hidden = true;
+  }
+
   showScreen("result");
 }
 
@@ -273,20 +463,41 @@ function buildReviewFilter() {
 }
 
 function renderReview() {
-  const filtered = ALL.filter(c => revFilter === "All" ? selectedCats.has(c.cat) : c.cat === revFilter);
-  document.getElementById("reviewCount").textContent = `${filtered.length} words`;
-  const byGroup = {};
-  filtered.forEach(c => { if (!byGroup[c.cat]) byGroup[c.cat] = []; byGroup[c.cat].push(c); });
+  const query = (document.getElementById("reviewSearch")?.value || "").trim().toLowerCase();
+  let filtered = ALL.filter(c => revFilter === "All" ? selectedCats.has(c.cat) : c.cat === revFilter);
+
+  if (query) {
+    filtered = filtered.filter(c => {
+      const plain = c.s.replace(/<[^>]+>/g, "").toLowerCase();
+      return c.w.toLowerCase().includes(query) || plain.includes(query);
+    });
+  }
+
+  document.getElementById("reviewCount").textContent = query
+    ? `${filtered.length} match${filtered.length === 1 ? "" : "es"}`
+    : `${filtered.length} words`;
+
   const list = document.getElementById("reviewList");
   list.innerHTML = "";
+
+  if (!filtered.length) {
+    list.innerHTML = `<p class="review-empty">${query ? "no words match your search" : "no words in this filter"}</p>`;
+    return;
+  }
+
+  const byGroup = {};
+  filtered.forEach(c => { if (!byGroup[c.cat]) byGroup[c.cat] = []; byGroup[c.cat].push(c); });
+
   Object.entries(byGroup).forEach(([group, items]) => {
     const div = document.createElement("div");
     div.className = "review-group";
     div.innerHTML = `<div class="review-group-title">${group}</div>`;
     items.forEach(c => {
+      const status = getWordStatus(c.w);
+      const badge = status === "new" ? "" : `<span class="word-status ${status}">${status}</span>`;
       const row = document.createElement("div");
       row.className = "review-item";
-      row.innerHTML = `<div class="review-word">${c.w}</div><div class="review-sentence">${c.s}</div>`;
+      row.innerHTML = `<div class="review-word">${c.w}${badge}</div><div class="review-sentence">${c.s}</div>`;
       div.appendChild(row);
     });
     list.appendChild(div);
@@ -308,6 +519,8 @@ document.addEventListener("keydown", (e) => {
             e.preventDefault();
             document.querySelector(".card-scene")?.click();
         }
+        if (e.key === "k" || e.key === "K") markCard(true);
+        if (e.key === "l" || e.key === "L") markCard(false);
     }
 
     if (document.getElementById("quiz").classList.contains("active")) {

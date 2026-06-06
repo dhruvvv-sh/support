@@ -1,31 +1,21 @@
-.stats-card {
-    margin-top: 20px;
-    padding: 18px;
-    border: 1px solid #e7e4df;
-    border-radius: 18px;
-    background: white;
-
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-
-    font-size: 0.9rem;
-}
-
-.stat {
-    text-align: center;
-}
-
-.stat-number {
-    display: block;
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: #111;
-}
-
-.stat-label {
-    font-size: 0.75rem;
+.word-status {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #999;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.word-status.known {
+    background: var(--tag-support);
+    color: var(--tag-support-text);
+}
+
+.word-status.learning {
+    background: var(--tag-contrast);
+    color: var(--tag-contrast-text);
 }

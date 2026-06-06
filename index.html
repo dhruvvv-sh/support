@@ -16,6 +16,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>vocab</title>
+<script>
+  try {
+    const t = JSON.parse(localStorage.getItem("theme") || '"light"');
+    if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+  } catch (_) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
@@ -28,6 +34,8 @@
   --muted: #9a9890;
   --faint: #e8e5de;
   --accent: #2a2a28;
+  --hover: #f9f8f4;
+  --learning: #b85c5c;
   --tag-support: #e8f4ee; --tag-support-text: #2d6a4f;
   --tag-contrast: #f9ece8; --tag-contrast-text: #7d1f1f;
   --tag-phrase: #f0eefc; --tag-phrase-text: #4a3fa0;
@@ -35,6 +43,24 @@
   --tag-extreme: #fce8f0; --tag-extreme-text: #8a1f4a;
   --tag-punct: #e8f0fc; --tag-punct-text: #1f4a8a;
   --tag-ref: #f0f5e8; --tag-ref-text: #3a6a1f;
+}
+
+[data-theme="dark"] {
+  --bg: #141413;
+  --surface: #1e1e1c;
+  --text: #ece9e1;
+  --muted: #7a7870;
+  --faint: #2e2e2b;
+  --accent: #ece9e1;
+  --hover: #252522;
+  --learning: #c97a7a;
+  --tag-support: #1a2e24; --tag-support-text: #6ecf9a;
+  --tag-contrast: #2e1a1a; --tag-contrast-text: #e88a8a;
+  --tag-phrase: #1e1a2e; --tag-phrase-text: #a99af0;
+  --tag-logic: #2e2818; --tag-logic-text: #e0b84a;
+  --tag-extreme: #2e1824; --tag-extreme-text: #e88ab0;
+  --tag-punct: #18242e; --tag-punct-text: #8ab0e0;
+  --tag-ref: #222e18; --tag-ref-text: #a0d070;
 }
 
 html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 16px; }
@@ -45,23 +71,60 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 /* HOME */
 #home { align-items: center; justify-content: center; padding: 3rem 1.5rem; }
 .home-inner { max-width: 480px; width: 100%; }
-.site-title { font-family: 'DM Serif Display', serif; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; margin-bottom: 0.3rem; }
+.home-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.3rem; }
+.site-title { font-family: 'DM Serif Display', serif; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; }
+.theme-toggle { background: var(--surface); border: 1px solid var(--faint); border-radius: 8px; width: 36px; height: 36px; font-size: 1rem; cursor: pointer; color: var(--muted); flex-shrink: 0; margin-top: 0.35rem; transition: border-color 0.15s, color 0.15s; }
+.theme-toggle:hover { border-color: var(--accent); color: var(--text); }
 .site-sub { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 2.5rem; font-weight: 300; }
 
 .mode-list { display: flex; flex-direction: column; gap: 1px; background: var(--faint); border: 1px solid var(--faint); border-radius: 10px; overflow: hidden; margin-bottom: 2rem; }
 .mode-row { background: var(--surface); padding: 1rem 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s; }
-.mode-row:hover { background: #f9f8f4; }
+.mode-row:hover { background: var(--hover); }
 .mode-row-left { display: flex; align-items: center; gap: 0.9rem; }
 .mode-glyph { font-size: 0.85rem; color: var(--muted); width: 16px; text-align: center; }
 .mode-name { font-size: 0.8rem; font-weight: 400; letter-spacing: 0.03em; }
 .mode-desc { font-size: 0.68rem; color: var(--muted); font-weight: 300; margin-top: 2px; }
 .mode-arrow { font-size: 0.7rem; color: var(--muted); }
+.mode-row.learning-mode, .mode-row.unknown-mode { background: var(--hover); }
+.learning-actions { display: flex; gap: 6px; }
+.mode-action { background: var(--surface); border: 1px solid var(--faint); border-radius: 6px; padding: 6px 12px; font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; color: var(--text); }
+.mode-action:hover { border-color: var(--accent); }
 
 .section-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.75rem; font-weight: 300; }
 .cat-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
 .cat-pill { font-size: 0.67rem; padding: 4px 11px; border-radius: 20px; border: 1px solid var(--faint); cursor: pointer; transition: all 0.15s; color: var(--muted); background: var(--surface); font-family: 'DM Mono', monospace; }
 .cat-pill:hover { border-color: var(--accent); color: var(--text); }
 .cat-pill.sel { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+/* PROGRESS */
+.stats-card { padding: 1.25rem 1.35rem 1.35rem; border: 1px solid var(--faint); border-radius: 12px; background: var(--surface); margin-bottom: 1rem; }
+.stats-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; }
+.stats-scope { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.06em; font-weight: 300; }
+.stats-reset-btn { background: none; border: 1px solid var(--faint); border-radius: 6px; padding: 4px 10px; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.stats-reset-btn:hover { color: var(--tag-contrast-text); border-color: #d4a0a0; }
+.stats-mastery { text-align: center; margin-bottom: 1.1rem; }
+.stats-pct { display: block; font-family: 'DM Serif Display', serif; font-size: clamp(2.4rem, 7vw, 3.2rem); line-height: 1; color: var(--text); margin-bottom: 0.25rem; }
+.stats-pct-label { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 300; }
+.stats-track { display: flex; height: 5px; background: var(--faint); border-radius: 3px; overflow: hidden; margin-bottom: 1rem; }
+.stats-seg { height: 100%; transition: width 0.45s ease; flex-shrink: 0; min-width: 0; }
+.stats-seg.known { background: var(--tag-support-text); }
+.stats-seg.learning { background: var(--learning); }
+.stats-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.stats-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.stats-dot { width: 6px; height: 6px; border-radius: 50%; margin-bottom: 2px; flex-shrink: 0; }
+.stats-dot.known { background: var(--tag-support-text); }
+.stats-dot.learning { background: var(--learning); }
+.stats-dot.new { background: var(--faint); }
+.stats-count { font-family: 'DM Serif Display', serif; font-size: 1.15rem; line-height: 1; color: var(--text); }
+.stats-name { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 300; }
+.stats-confirm { padding-top: 0.25rem; text-align: center; animation: fade-in 0.2s ease; }
+.stats-confirm-text { font-size: 0.72rem; color: var(--text); font-weight: 300; margin-bottom: 0.75rem; line-height: 1.5; }
+.stats-confirm-actions { display: flex; gap: 8px; justify-content: center; }
+.stats-confirm-yes, .stats-confirm-no { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.07em; text-transform: uppercase; padding: 8px 16px; border-radius: 7px; cursor: pointer; transition: opacity 0.15s; }
+.stats-confirm-yes { background: var(--tag-contrast-text); color: var(--bg); border: none; }
+.stats-confirm-no { background: transparent; color: var(--text); border: 1px solid var(--faint); }
+.stats-confirm-yes:hover, .stats-confirm-no:hover { opacity: 0.75; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 /* STUDY HEADER */
 .study-header { display: flex; align-items: center; padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--faint); gap: 1rem; flex-shrink: 0; }
@@ -96,6 +159,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 .fn-btn { background: var(--surface); border: 1px solid var(--faint); border-radius: 7px; padding: 9px 20px; font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; color: var(--text); transition: border-color 0.15s; }
 .fn-btn:hover:not(:disabled) { border-color: var(--accent); }
 .fn-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+.flash-hint { text-align: center; font-size: 0.6rem; color: var(--muted); padding: 0 1.5rem 1.5rem; font-weight: 300; letter-spacing: 0.04em; }
 
 /* QUIZ */
 .quiz-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
@@ -132,7 +196,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 .quiz-opt { background: var(--surface); border: 1px solid var(--faint); border-radius: 7px; padding: 12px 16px; font-family: 'DM Mono', monospace; font-size: 0.78rem; cursor: pointer; text-align: left; color: var(--text); transition: border-color 0.12s, background 0.12s; font-weight: 300; display: flex; align-items: center; gap: 12px; }
 .quiz-opt-num { font-size: 0.6rem; color: var(--muted); width: 14px; flex-shrink: 0; }
 .quiz-opt-text { flex: 1; }
-.quiz-opt:hover:not(.locked) { border-color: var(--accent); background: #f9f8f4; }
+.quiz-opt:hover:not(.locked) { border-color: var(--accent); background: var(--hover); }
 .quiz-opt.correct { background: var(--tag-support); border-color: var(--tag-support-text); color: var(--tag-support-text); }
 .quiz-opt.correct .quiz-opt-num { color: var(--tag-support-text); opacity: 0.7; }
 .quiz-opt.wrong { background: var(--tag-contrast); border-color: var(--tag-contrast-text); color: var(--tag-contrast-text); }
@@ -147,6 +211,23 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 
 /* REVIEW */
 .review-body { flex: 1; padding: 1.75rem 1.5rem; max-width: 640px; margin: 0 auto; width: 100%; }
+.review-search {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text);
+  margin-bottom: 1.25rem;
+  font-weight: 300;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.review-search::placeholder { color: var(--muted); }
+.review-search:focus { border-color: var(--accent); }
+.review-empty { font-size: 0.75rem; color: var(--muted); text-align: center; padding: 2rem 0; font-weight: 300; }
 .review-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.75rem; }
 .rev-pill { font-size: 0.65rem; padding: 4px 11px; border-radius: 20px; border: 1px solid var(--faint); cursor: pointer; color: var(--muted); background: var(--surface); transition: all 0.15s; font-family: 'DM Mono', monospace; }
 .rev-pill.sel { background: var(--accent); color: var(--bg); border-color: var(--accent); }
@@ -162,6 +243,8 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 .result-inner { text-align: center; padding: 3rem 2rem; }
 .result-score { font-family: 'DM Serif Display', serif; font-size: 4.5rem; color: var(--text); line-height: 1; margin-bottom: 0.2rem; }
 .result-pct { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.6rem; font-weight: 300; }
+.result-summary { font-size: 0.82rem; color: var(--tag-support-text); margin-bottom: 0.35rem; font-weight: 300; line-height: 1.5; }
+.result-daily { font-size: 0.68rem; color: var(--muted); margin-bottom: 1.5rem; font-weight: 300; letter-spacing: 0.03em; }
 .result-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2.25rem; font-weight: 300; }
 .result-actions { display: flex; gap: 9px; justify-content: center; }
 .r-btn { padding: 10px 20px; border-radius: 7px; font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: opacity 0.15s; }
@@ -180,7 +263,10 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 <!-- HOME -->
 <div id="home" class="screen active">
   <div class="home-inner">
-    <h1 class="site-title">vocab</h1>
+    <div class="home-header">
+      <h1 class="site-title">vocab</h1>
+      <button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" title="toggle dark mode">◐</button>
+    </div>
     <p class="site-sub">support · contrast · logic · extreme</p>
 
     <div class="mode-list">
@@ -214,11 +300,76 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
         </div>
         <span class="mode-arrow">→</span>
       </div>
+      <div class="mode-row learning-mode" id="learningModeRow" style="display:none">
+        <div class="mode-row-left">
+          <span class="mode-glyph">↻</span>
+          <div>
+            <div class="mode-name">study learning words</div>
+            <div class="mode-desc"><span class="learning-count">0</span> learning · <span class="due-count">0</span> due for review</div>
+          </div>
+        </div>
+        <div class="learning-actions">
+          <button class="mode-action" onclick="event.stopPropagation(); startLearningMode('flash')">cards</button>
+          <button class="mode-action" onclick="event.stopPropagation(); startLearningMode('quiz')">quiz</button>
+        </div>
+      </div>
+      <div class="mode-row unknown-mode" id="unknownModeRow" style="display:none">
+        <div class="mode-row-left">
+          <span class="mode-glyph">○</span>
+          <div>
+            <div class="mode-name">study new words</div>
+            <div class="mode-desc"><span class="unknown-count">0</span> words you haven't seen yet</div>
+          </div>
+        </div>
+        <div class="learning-actions">
+          <button class="mode-action" onclick="event.stopPropagation(); startUnknownMode('flash')">cards</button>
+          <button class="mode-action" onclick="event.stopPropagation(); startUnknownMode('quiz')">quiz</button>
+        </div>
+      </div>
     </div>
 
     <p class="section-label">filter by category</p>
     <div class="cat-wrap" id="catGrid"></div>
-    <div id="stats" class="stats-card"></div>
+
+    <p class="section-label">your progress</p>
+    <div class="stats-card">
+      <div class="stats-top">
+        <span class="stats-scope" id="statScope"></span>
+        <button class="stats-reset-btn" id="statResetBtn" type="button" onclick="showResetConfirm()">reset</button>
+      </div>
+      <div class="stats-mastery">
+        <span class="stats-pct" id="statPct">0%</span>
+        <span class="stats-pct-label">mastery</span>
+      </div>
+      <div class="stats-track" aria-hidden="true">
+        <div class="stats-seg known" id="statSegKnown"></div>
+        <div class="stats-seg learning" id="statSegLearning"></div>
+      </div>
+      <div class="stats-legend" id="statsLegend">
+        <div class="stats-item">
+          <span class="stats-dot known"></span>
+          <span class="stats-count" id="statKnown">0</span>
+          <span class="stats-name">known</span>
+        </div>
+        <div class="stats-item">
+          <span class="stats-dot learning"></span>
+          <span class="stats-count" id="statLearning">0</span>
+          <span class="stats-name">learning</span>
+        </div>
+        <div class="stats-item">
+          <span class="stats-dot new"></span>
+          <span class="stats-count" id="statNew">0</span>
+          <span class="stats-name">new</span>
+        </div>
+      </div>
+      <div class="stats-confirm" id="statConfirm" hidden>
+        <p class="stats-confirm-text">clear all known &amp; learning progress?</p>
+        <div class="stats-confirm-actions">
+          <button class="stats-confirm-yes" type="button" onclick="confirmReset()">yes, reset</button>
+          <button class="stats-confirm-no" type="button" onclick="cancelReset()">cancel</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -259,6 +410,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
     </button>
     <button class="fn-btn" id="flashNext" onclick="flashNav(1)">next →</button>
   </div>
+  <p class="flash-hint">space to flip · k = known · l = learning</p>
 </div>
 
 <!-- QUIZ -->
@@ -293,6 +445,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
     <span class="session-info" id="reviewCount"></span>
   </div>
   <div class="review-body">
+    <input type="search" class="review-search" id="reviewSearch" placeholder="search words or sentences…" oninput="renderReview()">
     <div class="review-filter" id="reviewFilter"></div>
     <div id="reviewList"></div>
   </div>
@@ -303,6 +456,8 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
   <div class="result-inner">
     <div class="result-score" id="resultScore"></div>
     <div class="result-pct" id="resultPct"></div>
+    <p class="result-summary" id="resultSummary" hidden></p>
+    <p class="result-daily" id="resultDaily" hidden></p>
     <div class="result-label">correct answers</div>
     <div class="result-actions">
       <button class="r-btn primary" onclick="startMode('quiz')">try again</button>
@@ -312,9 +467,9 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 </div>
 
 <script src="data.js"></script>
-<script src="storage.js"></script>
-<script src="app.js"></script>
-<footer style="text-align:center; padding:2rem; font-size:0.7rem; color:#9a9890;">
+<script src="storage.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<footer style="text-align:center; padding:2rem; font-size:0.7rem; color:var(--muted);">
   Vocabulary content adapted from
   <a href="https://www.gregmat.com" target="_blank" rel="noopener noreferrer">
     GregMat
