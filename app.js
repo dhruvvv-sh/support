@@ -144,57 +144,114 @@ function flipCard() { flashFlipped = !flashFlipped; document.getElementById("car
 function flashNav(dir) { flashIdx = Math.max(0, Math.min(currentDeck.length - 1, flashIdx + dir)); renderFlash(); }
 function shuffleDeck() { currentDeck = shuffle([...currentDeck]); flashIdx = 0; renderFlash(); }
 
+function buildQuizSentence(card) {
+  const { s, w } = card;
+  if (/<em>/i.test(s)) {
+    return s.replace(/<em>([^<]*)<\/em>/gi, '<span class="blank" data-part="$1"></span>');
+  }
+  const plain = s.replace(/<[^>]+>/g, "");
+  const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(escaped, "i");
+  if (re.test(plain)) {
+    return plain.replace(re, '<span class="blank" data-part="$&"></span>');
+  }
+  return plain + ' <span class="blank" data-part=""></span>';
+}
+
+function getQuizDistractors(current, deck, count = 3) {
+  const others = deck.filter(c => c.w !== current.w);
+  const sameCat = others.filter(c => c.cat === current.cat);
+  const sameType = others.filter(c => c.type === current.type);
+  const pool = sameCat.length >= count ? sameCat
+    : sameType.length >= count ? sameType
+    : others;
+  return shuffle([...pool]).slice(0, count).map(c => c.w);
+}
+
+function revealBlanks(correct, chosen) {
+  const isCorrect = chosen === correct;
+  document.querySelectorAll("#quizSentence .blank").forEach(b => {
+    b.textContent = b.dataset.part;
+    b.classList.add("filled", isCorrect ? "correct" : "wrong");
+  });
+}
+
 function renderQuiz() {
   if (quizIdx >= quizDeck.length) { showResult(); return; }
   const c = quizDeck[quizIdx];
   quizAnswered = false;
 
-  const plain = c.s.replace(/<em>/g, "").replace(/<\/em>/g, "");
-  const blankSentence = plain.replace(c.w, '<span class="blank"></span>');
-  document.getElementById("quizSentence").innerHTML = blankSentence;
+  document.getElementById("quizSentence").innerHTML = buildQuizSentence(c);
 
-  const pool = quizDeck.filter((_, i) => i !== quizIdx);
-  const distractors = shuffle(pool).slice(0, 3).map(x => x.w);
-  const opts = shuffle([c.w, ...distractors]);
+  const tag = document.getElementById("quizTag");
+  tag.textContent = c.cat.toLowerCase();
+  tag.className = "tag " + c.type;
+
+  const opts = shuffle([c.w, ...getQuizDistractors(c, quizDeck)]);
 
   const container = document.getElementById("quizOptions");
   container.innerHTML = "";
-  opts.forEach(opt => {
+  opts.forEach((opt, i) => {
     const b = document.createElement("button");
     b.className = "quiz-opt";
-    b.textContent = opt;
-    b.onclick = () => checkAnswer(opt, c.w, b);
+    b.innerHTML = `<span class="quiz-opt-num">${i + 1}</span><span class="quiz-opt-text">${opt}</span>`;
+    b.onclick = () => checkAnswer(opt, c, b);
     container.appendChild(b);
   });
 
   document.getElementById("quizFeedback").textContent = "";
+  document.getElementById("quizFeedback").className = "quiz-feedback";
   document.getElementById("quizNext").classList.remove("show");
   const p = (quizIdx + 1) / quizDeck.length * 100;
   document.getElementById("quizProg").style.width = p + "%";
   document.getElementById("quizCount").textContent = `${quizIdx + 1} / ${quizDeck.length}`;
 }
 
-function checkAnswer(chosen, correct, btn) {
+function checkAnswer(chosen, card, btn) {
   if (quizAnswered) return;
   quizAnswered = true;
+  const correct = card.w;
+
   document.querySelectorAll(".quiz-opt").forEach(b => {
     b.classList.add("locked");
-    if (b.textContent === correct) b.classList.add("correct");
+    if (b.querySelector(".quiz-opt-text").textContent === correct) b.classList.add("correct");
   });
+
+  revealBlanks(correct, chosen);
+
   if (chosen === correct) {
     quizScore++;
-    document.getElementById("quizFeedback").textContent = "correct.";
+    if (!knownWords.includes(correct)) {
+      knownWords.push(correct);
+      save("knownWords", knownWords);
+    }
+    const idx = missedWords.indexOf(correct);
+    if (idx !== -1) {
+      missedWords.splice(idx, 1);
+      save("missedWords", missedWords);
+    }
+    document.getElementById("quizFeedback").textContent = "correct — see how it fits in the sentence.";
+    document.getElementById("quizFeedback").className = "quiz-feedback correct-msg";
   } else {
     btn.classList.add("wrong");
-    document.getElementById("quizFeedback").textContent = `not quite — the answer is: ${correct}`;
+    if (!missedWords.includes(correct)) {
+      missedWords.push(correct);
+      save("missedWords", missedWords);
+    }
+    document.getElementById("quizFeedback").textContent = `not quite — the answer is "${correct}".`;
+    document.getElementById("quizFeedback").className = "quiz-feedback wrong-msg";
   }
+
+  updateStats();
   document.getElementById("quizNext").classList.add("show");
 }
 
 function quizNext() { quizIdx++; renderQuiz(); }
 
 function showResult() {
+  const pct = quizDeck.length ? Math.round(quizScore / quizDeck.length * 100) : 0;
   document.getElementById("resultScore").textContent = `${quizScore}/${quizDeck.length}`;
+  document.getElementById("resultPct").textContent = `${pct}%`;
   showScreen("result");
 }
 
@@ -244,18 +301,28 @@ function shuffle(arr) {
   return arr;
 }
 document.addEventListener("keydown", (e) => {
-
-    if (e.key === "ArrowRight") {
-        document.getElementById("flashNext")?.click();
+    if (document.getElementById("flash").classList.contains("active")) {
+        if (e.key === "ArrowRight") document.getElementById("flashNext")?.click();
+        if (e.key === "ArrowLeft") document.getElementById("flashPrev")?.click();
+        if (e.key === " ") {
+            e.preventDefault();
+            document.querySelector(".card-scene")?.click();
+        }
     }
 
-    if (e.key === "ArrowLeft") {
-        document.getElementById("flashPrev")?.click();
-    }
-
-    if (e.key === " ") {
-        e.preventDefault();
-        document.querySelector(".card-scene")?.click();
+    if (document.getElementById("quiz").classList.contains("active")) {
+        if (quizAnswered && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            document.getElementById("quizNext")?.click();
+            return;
+        }
+        if (!quizAnswered) {
+            const num = parseInt(e.key, 10);
+            if (num >= 1 && num <= 4) {
+                const opts = document.querySelectorAll(".quiz-opt");
+                opts[num - 1]?.click();
+            }
+        }
     }
 });
 init();
