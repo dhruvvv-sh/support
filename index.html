@@ -274,7 +274,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
           <span class="mode-glyph">◻</span>
           <div>
             <div class="mode-name">Flashcards</div>
-            <div class="mode-desc">Flip a card, then mark how well you know it.</div>
+            <div class="mode-desc">Reveal the category, then mark how well you know it.</div>
           </div>
         </div>
         <span class="mode-arrow" aria-hidden="true">→</span>
@@ -389,16 +389,15 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
     <span class="session-info" id="flashCount"></span>
   </div>
   <div class="flash-body">
-    <button type="button" class="card-scene" onclick="flipCard()" aria-label="Reveal example sentence" aria-pressed="false">
+    <button type="button" class="card-scene" onclick="flipCard()" aria-label="Reveal category" aria-pressed="false">
       <div class="card-3d" id="card3d">
-        <div class="card-face front">
-          <div class="card-hint">Tap to reveal the example</div>
+        <div class="card-face front" id="flashFront">
+          <div class="card-hint">Tap to reveal the category</div>
           <div class="card-word" id="flashWord"></div>
-          <span class="tag" id="flashTag"></span>
         </div>
-        <div class="card-face back">
-          <div class="card-hint">example sentence</div>
-          <div class="card-sentence" id="flashSentence"></div>
+        <div class="card-face back" id="flashBack" aria-hidden="true">
+          <div class="card-hint">Category</div>
+          <div class="card-word" id="flashCategory"></div>
         </div>
       </div>
     </button>

@@ -308,10 +308,7 @@ function startUnknownMode(mode) {
 function renderFlash() {
   const c = currentDeck[flashIdx];
   document.getElementById("flashWord").textContent = c.w;
-  const tag = document.getElementById("flashTag");
-  tag.textContent = c.cat.toLowerCase();
-  tag.className = "tag " + c.type;
-  document.getElementById("flashSentence").innerHTML = c.s + `<small>${c.cat}</small>`;
+  document.getElementById("flashCategory").textContent = c.cat;
   const p = (flashIdx + 1) / currentDeck.length * 100;
   document.getElementById("flashProg").style.width = p + "%";
   document.getElementById("flashCount").textContent = `${flashIdx + 1} / ${currentDeck.length}`;
@@ -319,10 +316,23 @@ function renderFlash() {
   document.getElementById("flashNext").disabled = flashIdx === currentDeck.length - 1;
   flashFlipped = false;
   document.getElementById("card3d").classList.remove("flipped");
-  document.querySelector(".card-scene").setAttribute("aria-pressed", "false");
+  const scene = document.querySelector(".card-scene");
+  scene.setAttribute("aria-pressed", "false");
+  scene.setAttribute("aria-label", `${c.w}. Reveal category`);
+  document.getElementById("flashFront").setAttribute("aria-hidden", "false");
+  document.getElementById("flashBack").setAttribute("aria-hidden", "true");
 }
 
-function flipCard() { flashFlipped = !flashFlipped; document.getElementById("card3d").classList.toggle("flipped", flashFlipped); document.querySelector(".card-scene").setAttribute("aria-pressed", String(flashFlipped)); }
+function flipCard() {
+  flashFlipped = !flashFlipped;
+  document.getElementById("card3d").classList.toggle("flipped", flashFlipped);
+  const card = currentDeck[flashIdx];
+  const scene = document.querySelector(".card-scene");
+  scene.setAttribute("aria-pressed", String(flashFlipped));
+  scene.setAttribute("aria-label", flashFlipped ? `${card.w}: ${card.cat}. Show word` : `${card.w}. Reveal category`);
+  document.getElementById("flashFront").setAttribute("aria-hidden", String(flashFlipped));
+  document.getElementById("flashBack").setAttribute("aria-hidden", String(!flashFlipped));
+}
 function flashNav(dir) { flashIdx = Math.max(0, Math.min(currentDeck.length - 1, flashIdx + dir)); renderFlash(); }
 function shuffleDeck() { currentDeck = shuffle([...currentDeck]); flashIdx = 0; renderFlash(); }
 
