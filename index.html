@@ -268,6 +268,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
     <section class="home-study" aria-labelledby="studyTitle">
     <div class="section-heading"><div><p class="eyebrow">READY WHEN YOU ARE</p><h2 id="studyTitle">Choose how to study</h2></div></div>
 
+    <p id="quizUnavailable" class="quiz-unavailable" role="status" hidden>No reviewed support or contrast questions are available for this selection. Choose another category or use flashcards.</p>
     <div class="mode-list">
       <button type="button" class="mode-row" onclick="startMode('flash')">
         <div class="mode-row-left">
@@ -284,7 +285,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
           <span class="mode-glyph">◈</span>
           <div>
             <div class="mode-name">Practice quiz</div>
-            <div class="mode-desc">Choose the missing wording in an example.</div>
+            <div class="mode-desc">Practice with reviewed support and contrast examples.</div>
           </div>
         </div>
         <span class="mode-arrow" aria-hidden="true">→</span>
@@ -429,15 +430,25 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
   </div>
   <div class="quiz-body">
     <div class="quiz-inner">
-      <div class="quiz-meta">
-        <div class="quiz-q-label">Choose the original wording</div>
-        <span class="tag" id="quizTag"></span>
-      </div>
+      <div class="quiz-meta"><div class="quiz-q-label">Find the relationship</div></div>
       <div class="quiz-sentence" id="quizSentence"></div>
-      <div class="quiz-options" id="quizOptions"></div>
+      <p class="quiz-instruction">What relationship does the example show, and which word or phrase signals it? Type it as it appears in the sentence.</p>
+      <form id="quizForm" onsubmit="submitQuiz(event)">
+        <fieldset class="quiz-relations">
+          <legend>Choose the relationship</legend>
+          <label><input type="radio" name="relationship" value="support"> Support</label>
+          <label><input type="radio" name="relationship" value="contrast"> Contrast</label>
+        </fieldset>
+        <label class="quiz-word-label" for="quizWord">Word or phrase from the sentence</label>
+        <input id="quizWord" class="quiz-word-input" type="text" autocomplete="off" placeholder="Type the word or phrase">
+        <button class="quiz-submit" id="quizSubmit" type="submit">Check answer</button>
+      </form>
       <div class="quiz-feedback" id="quizFeedback" role="status" aria-live="polite"></div>
+      <div class="quiz-retry-actions" id="quizRetryActions" hidden>
+        <button class="quiz-retry" type="button" onclick="retryQuestion()">Try again</button>
+        <button class="quiz-reveal" type="button" onclick="revealAnswer()">Show answer and reason</button>
+      </div>
       <button class="quiz-next" id="quizNext" onclick="quizNext()">Next question →</button>
-      <p class="quiz-hint">press 1–4 to answer · enter for next</p>
     </div>
   </div>
 </div>
@@ -473,6 +484,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 
 <script src="data.js"></script>
 <script src="storage.js?v=2"></script>
+<script src="quiz-data.js"></script>
 <script src="app.js?v=2"></script>
 <footer style="text-align:center; padding:2rem; font-size:0.7rem; color:var(--muted);">
   Vocabulary content adapted from

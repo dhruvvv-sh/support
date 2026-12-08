@@ -12,6 +12,8 @@ let quizDeck = [];
 let quizIdx = 0;
 let quizScore = 0;
 let quizAnswered = false;
+let quizHadMistake = false;
+let quizAwaitingChoice = false;
 
 let revFilter = "All";
 let sessionStartKnown = new Set();
@@ -270,6 +272,13 @@ function showScreen(id) {
 function startMode(mode, deckOverride) {
   const filtered = deckOverride || getFiltered();
   if (!filtered.length) return;
+  const notice = document.getElementById("quizUnavailable");
+  notice.hidden = true;
+  if (mode === "quiz" && !filtered.some(c => QUIZ_EXPLANATIONS[c.w])) {
+    notice.hidden = false;
+    goHome();
+    return;
+  }
   startSession();
   if (mode === "flash" || mode === "quiz") {
     sessionMode = mode;
@@ -281,7 +290,7 @@ function startMode(mode, deckOverride) {
     renderFlash();
     showScreen("flash");
   } else if (mode === "quiz") {
-    quizDeck = buildStudyDeck([...filtered]);
+    quizDeck = buildStudyDeck(filtered.filter(c => QUIZ_EXPLANATIONS[c.w]));
     quizIdx = 0; quizScore = 0; quizAnswered = false;
     renderQuiz();
     showScreen("quiz");
@@ -340,93 +349,104 @@ function quizAnswer(card) {
   return [...card.s.matchAll(/<em>(.*?)<\/em>/gi)].map(match => match[1]).join(" … ");
 }
 
-function quizSentence(card) {
-  return card.s.replace(/<em>.*?<\/em>/gi, '<span class="quiz-blank" aria-label="blank">____</span>');
-}
-
-function getQuizDistractors(current, count = 3) {
-  const answer = quizAnswer(current).toLowerCase();
-  const pool = ALL.map(quizAnswer).filter(value => value && value.toLowerCase() !== answer);
-  return [...new Map(shuffle(pool).map(value => [value.toLowerCase(), value])).values()].slice(0, count);
+function normalizeQuizAnswer(value) {
+  return value.toLocaleLowerCase().trim().replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "");
 }
 
 function renderQuiz() {
   if (quizIdx >= quizDeck.length) { showResult(); return; }
-  const c = quizDeck[quizIdx];
+  const card = quizDeck[quizIdx];
   quizAnswered = false;
-
-  document.getElementById("quizSentence").innerHTML = quizSentence(c);
-
-  const tag = document.getElementById("quizTag");
-  tag.textContent = c.cat.toLowerCase();
-  tag.className = "tag " + c.type;
-
-  const opts = shuffle([quizAnswer(c), ...getQuizDistractors(c)]);
-
-  const container = document.getElementById("quizOptions");
-  container.innerHTML = "";
-  opts.forEach((opt, i) => {
-    const b = document.createElement("button");
-    b.className = "quiz-opt";
-    const number = document.createElement("span");
-    number.className = "quiz-opt-num";
-    number.textContent = i + 1;
-    const label = document.createElement("span");
-    label.className = "quiz-opt-text";
-    label.textContent = opt;
-    b.append(number, label);
-    b.onclick = () => checkAnswer(opt, c, b);
-    container.appendChild(b);
-  });
-
+  quizHadMistake = false;
+  quizAwaitingChoice = false;
+  document.getElementById("quizSentence").textContent = card.s.replace(/<\/?em>/gi, "");
+  document.getElementById("quizForm").reset();
+  document.getElementById("quizSubmit").disabled = false;
   document.getElementById("quizFeedback").textContent = "";
   document.getElementById("quizFeedback").className = "quiz-feedback";
-  document.getElementById("quizNext").classList.remove("show");
-  const p = (quizIdx + 1) / quizDeck.length * 100;
-  document.getElementById("quizProg").style.width = p + "%";
+  document.getElementById("quizRetryActions").hidden = true;
+  const next = document.getElementById("quizNext");
+  next.hidden = true;
+  next.classList.remove("show");
+  document.getElementById("quizProg").style.width = ((quizIdx + 1) / quizDeck.length * 100) + "%";
   document.getElementById("quizCount").textContent = `${quizIdx + 1} / ${quizDeck.length}`;
 }
 
-function checkAnswer(chosen, card, btn) {
-  if (quizAnswered) return;
-  quizAnswered = true;
-  const correct = quizAnswer(card);
-  document.getElementById("quizSentence").innerHTML = card.s;
-
-  document.querySelectorAll(".quiz-opt").forEach(b => {
-    b.classList.add("locked");
-    if (b.querySelector(".quiz-opt-text").textContent === correct) b.classList.add("correct");
-  });
-
-  if (chosen === correct) {
-    quizScore++;
-    recordReview(card.w, true);
-    if (getWordStatus(card.w) === "known" || getWordMeta(card.w).streak >= 2) {
-      setWordStatus(card.w, "known");
-      onWordLearned(card.w);
-    } else {
-      setWordStatus(card.w, "learning");
-    }
-    document.getElementById("quizFeedback").textContent = "Correct — the original wording is shown above.";
-    document.getElementById("quizFeedback").className = "quiz-feedback correct-msg";
-  } else {
-    btn.classList.add("wrong");
-    setWordStatus(card.w, "learning");
-    recordReview(card.w, false);
-    document.getElementById("quizFeedback").textContent = `not quite — the answer is "${correct}".`;
-    document.getElementById("quizFeedback").className = "quiz-feedback wrong-msg";
+function submitQuiz(event) {
+  event.preventDefault();
+  if (quizAnswered || quizAwaitingChoice) return;
+  const card = quizDeck[quizIdx];
+  const selected = document.querySelector('input[name="relationship"]:checked');
+  const word = document.getElementById("quizWord").value;
+  const feedback = document.getElementById("quizFeedback");
+  if (!selected || !word.trim()) {
+    feedback.textContent = "Choose a relationship and enter a word or phrase first.";
+    feedback.className = "quiz-feedback wrong-msg";
+    return;
   }
+  const [relationship, reason] = QUIZ_EXPLANATIONS[card.w];
+  if (selected.value === relationship && normalizeQuizAnswer(word) === normalizeQuizAnswer(quizAnswer(card))) {
+    quizAnswered = true;
+    if (!quizHadMistake) {
+      quizScore++;
+      recordReview(card.w, true);
+      if (getWordStatus(card.w) === "known" || getWordMeta(card.w).streak >= 2) {
+        setWordStatus(card.w, "known");
+        onWordLearned(card.w);
+      } else setWordStatus(card.w, "learning");
+    }
+    feedback.textContent = `Correct. ${reason}`;
+    feedback.className = "quiz-feedback correct-msg";
+    finishQuizQuestion();
+  } else {
+    if (!quizHadMistake) {
+      quizHadMistake = true;
+      setWordStatus(card.w, "learning");
+      recordReview(card.w, false);
+    }
+    quizAwaitingChoice = true;
+    document.getElementById("quizSubmit").disabled = true;
+    feedback.textContent = "Not quite. Try again, or show the answer and reason.";
+    feedback.className = "quiz-feedback wrong-msg";
+    document.getElementById("quizRetryActions").hidden = false;
+    updateStats();
+    updateStudyModes();
+  }
+}
 
+function retryQuestion() {
+  quizAwaitingChoice = false;
+  document.getElementById("quizSubmit").disabled = false;
+  document.getElementById("quizRetryActions").hidden = true;
+  document.getElementById("quizFeedback").textContent = "Try another answer.";
+  document.getElementById("quizWord").focus();
+}
+
+function revealAnswer() {
+  if (!quizAwaitingChoice || quizAnswered) return;
+  const card = quizDeck[quizIdx];
+  const [relationship, reason] = QUIZ_EXPLANATIONS[card.w];
+  quizAnswered = true;
+  document.getElementById("quizFeedback").textContent = `Answer: ${relationship} — “${quizAnswer(card)}”. ${reason}`;
+  document.getElementById("quizFeedback").className = "quiz-feedback";
+  finishQuizQuestion();
+}
+
+function finishQuizQuestion() {
+  document.getElementById("quizSubmit").disabled = true;
+  document.getElementById("quizRetryActions").hidden = true;
+  const next = document.getElementById("quizNext");
+  next.hidden = false;
+  next.classList.add("show");
   updateStats();
   updateStudyModes();
-  document.getElementById("quizNext").classList.add("show");
 }
 
 function quizNext() { quizIdx++; renderQuiz(); }
 
 function showResult() {
   const pct = quizDeck.length ? Math.round(quizScore / quizDeck.length * 100) : 0;
-  document.getElementById("resultLabel").textContent = "correct answers";
+  document.getElementById("resultLabel").textContent = "correct on the first try";
   document.getElementById("resultScore").textContent = `${quizScore}/${quizDeck.length}`;
   document.getElementById("resultPct").textContent = `${pct}%`;
 
@@ -546,19 +566,6 @@ document.addEventListener("keydown", (e) => {
         if (e.key === "l" || e.key === "L") markCard(false);
     }
 
-    if (document.getElementById("quiz").classList.contains("active")) {
-        if (quizAnswered && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            document.getElementById("quizNext")?.click();
-            return;
-        }
-        if (!quizAnswered) {
-            const num = parseInt(e.key, 10);
-            if (num >= 1 && num <= 4) {
-                const opts = document.querySelectorAll(".quiz-opt");
-                opts[num - 1]?.click();
-            }
-        }
-    }
+
 });
 init();

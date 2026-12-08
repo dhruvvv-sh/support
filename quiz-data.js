@@ -1,0 +1,32 @@
+// Reviewed examples for a two-way relationship question. Other categories remain
+// available as flashcards and references, but need their own question types.
+const QUIZ_EXPLANATIONS = {
+  "because": ["support", "‘Because’ introduces the reason for loving pizza."],
+  "since": ["support", "‘Since’ introduces the reason for exercising regularly."],
+  "as": ["support", "‘As’ introduces the reason he could not come to the party."],
+  "and": ["support", "‘And’ adds a second positive quality to the first."],
+  "also": ["support", "‘Also’ adds another skill to the first one."],
+  "moreover": ["support", "‘Moreover’ adds another criticism of the proposal."],
+  "thus": ["support", "‘Thus’ introduces a conclusion based on the failed experiment."],
+  "therefore": ["support", "‘Therefore’ introduces the result of the rain."],
+  "so": ["support", "‘So’ connects the training to its result in this example."],
+  "in addition": ["support", "‘In addition’ adds another benefit to the praise."],
+  "for this reason": ["support", "‘For this reason’ connects the severe weather to the cancellation."],
+  "such as": ["support", "‘Such as’ introduces examples of the flaws mentioned."],
+  "in light of": ["support", "‘In light of’ introduces the reason for the expansion."],
+  "but": ["contrast", "‘But’ contrasts the informative presentation with its excessive length."],
+  "despite": ["contrast", "‘Despite’ contrasts the rain with the concert’s success."],
+  "although": ["contrast", "‘Although’ contrasts her talent with her lack of experience."],
+  "however": ["contrast", "‘However’ contrasts the exhausting trip with the rewarding experiences."],
+  "instead": ["contrast", "‘Instead’ contrasts what he did with what he was supposed to do."],
+  "unlike": ["contrast", "‘Unlike’ contrasts his habits with his sister’s diligence."],
+  "even though": ["contrast", "‘Even though’ contrasts the bad weather with the enjoyable time."],
+  "even as": ["contrast", "‘Even as’ connects his struggle with the contrasting fact that he remained optimistic."],
+  "than": ["contrast", "‘Than’ marks a comparison between the new software and its predecessor."],
+  "nevertheless": ["contrast", "‘Nevertheless’ contrasts the difficulty of the task with their success."],
+  "by contrast": ["contrast", "‘By contrast’ signals a difference between the two versions of the software."],
+  "rather than": ["contrast", "‘Rather than’ contrasts the choice to rest with the alternative of pushing on."],
+  "in spite of": ["contrast", "‘In spite of’ contrasts the challenges with the achievement."],
+  "on the contrary": ["contrast", "‘On the contrary’ contrasts his expectation with what happened."],
+  "belie": ["contrast", "‘Belies’ signals a mismatch between his calm appearance and his anxiety."]
+};
