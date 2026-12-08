@@ -16,6 +16,8 @@ let quizAnswered = false;
 let revFilter = "All";
 let sessionStartKnown = new Set();
 let sessionNewlyKnown = [];
+let sessionMode = "quiz";
+let sessionCards = [];
 
 const SRS_GAP_MS = [0, 3 * 60000, 15 * 60000, 60 * 60000, 6 * 3600000, 24 * 3600000];
 
@@ -66,24 +68,15 @@ function recordReview(word, correct) {
 function buildStudyDeck(cards) {
   const now = Date.now();
   const due = [], learning = [], fresh = [], known = [];
-
   cards.forEach(c => {
-    const st = getWordStatus(c.w);
-    if (st === "known") known.push(c);
-    else if (st === "learning") {
-      if (getWordMeta(c.w).nextDue <= now) due.push(c);
-      else learning.push(c);
-    } else fresh.push(c);
+    const status = getWordStatus(c.w);
+    if (status !== "new" && getWordMeta(c.w).nextDue <= now) due.push(c);
+    else if (status === "learning") learning.push(c);
+    else if (status === "new") fresh.push(c);
+    else known.push(c);
   });
-
   due.sort((a, b) => getWordMeta(a.w).nextDue - getWordMeta(b.w).nextDue);
-  shuffle(learning);
-  shuffle(fresh);
-  shuffle(known);
-
-  const deck = [...due, ...learning, ...fresh];
-  if (due.length > 1) deck.push(...shuffle([...due]));
-  return deck.length ? deck : shuffle([...cards]);
+  return [...due, ...shuffle(learning), ...shuffle(fresh), ...shuffle(known)];
 }
 
 function startSession() {
@@ -98,15 +91,20 @@ function onWordLearned(word) {
   }
 }
 
+function localDateKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function recordDailyLearned(word) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
   if (dailyLog.date !== today) dailyLog = { date: today, learned: [] };
   if (!dailyLog.learned.includes(word)) dailyLog.learned.push(word);
   save("dailyLog", dailyLog);
 }
 
 function getTodayLearnedCount() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
   return dailyLog.date === today ? dailyLog.learned.length : 0;
 }
 
@@ -128,7 +126,8 @@ function init() {
   ["All", ...CATS].forEach(cat => {
     const p = document.createElement("button");
     p.className = "cat-pill" + (cat === "All" ? " sel" : "");
-    p.textContent = cat.toLowerCase();
+    p.textContent = cat === "All" ? "All categories" : cat;
+    p.setAttribute("aria-pressed", String(cat === "All"));
     p.onclick = () => toggleCat(cat, p);
     cg.appendChild(p);
   });
@@ -228,6 +227,8 @@ function markCard(known) {
   if (flashIdx < currentDeck.length - 1) {
     flashIdx++;
     renderFlash();
+  } else {
+    showFlashResult();
   }
 }
 function toggleCat(cat, el) {
@@ -236,15 +237,18 @@ function toggleCat(cat, el) {
 
     document.querySelectorAll(".cat-pill").forEach((p, i) => {
       p.classList.toggle("sel", i === 0);
+      p.setAttribute("aria-pressed", String(i === 0));
     });
   } else {
     selectedCats = new Set([cat]);
 
     document.querySelectorAll(".cat-pill").forEach(p => {
       p.classList.remove("sel");
+      p.setAttribute("aria-pressed", "false");
     });
 
     el.classList.add("sel");
+    el.setAttribute("aria-pressed", "true");
   }
   updateStats();
   updateStudyModes();
@@ -267,6 +271,10 @@ function startMode(mode, deckOverride) {
   const filtered = deckOverride || getFiltered();
   if (!filtered.length) return;
   startSession();
+  if (mode === "flash" || mode === "quiz") {
+    sessionMode = mode;
+    sessionCards = [...filtered];
+  }
   if (mode === "flash") {
     currentDeck = buildStudyDeck([...filtered]);
     flashIdx = 0; flashFlipped = false;
@@ -288,7 +296,7 @@ function startMode(mode, deckOverride) {
 function startLearningMode(mode) {
   const learning = getFiltered().filter(c => missedWords.includes(c.w));
   if (!learning.length) return;
-  startMode(mode, buildStudyDeck([...learning]));
+  startMode(mode, learning);
 }
 
 function startUnknownMode(mode) {
@@ -311,42 +319,25 @@ function renderFlash() {
   document.getElementById("flashNext").disabled = flashIdx === currentDeck.length - 1;
   flashFlipped = false;
   document.getElementById("card3d").classList.remove("flipped");
+  document.querySelector(".card-scene").setAttribute("aria-pressed", "false");
 }
 
-function flipCard() { flashFlipped = !flashFlipped; document.getElementById("card3d").classList.toggle("flipped", flashFlipped); }
+function flipCard() { flashFlipped = !flashFlipped; document.getElementById("card3d").classList.toggle("flipped", flashFlipped); document.querySelector(".card-scene").setAttribute("aria-pressed", String(flashFlipped)); }
 function flashNav(dir) { flashIdx = Math.max(0, Math.min(currentDeck.length - 1, flashIdx + dir)); renderFlash(); }
 function shuffleDeck() { currentDeck = shuffle([...currentDeck]); flashIdx = 0; renderFlash(); }
 
-function buildQuizSentence(card) {
-  const { s, w } = card;
-  if (/<em>/i.test(s)) {
-    return s.replace(/<em>([^<]*)<\/em>/gi, '<span class="blank" data-part="$1"></span>');
-  }
-  const plain = s.replace(/<[^>]+>/g, "");
-  const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(escaped, "i");
-  if (re.test(plain)) {
-    return plain.replace(re, '<span class="blank" data-part="$&"></span>');
-  }
-  return plain + ' <span class="blank" data-part=""></span>';
-}
-
-function getQuizDistractors(current, deck, count = 3) {
-  const others = deck.filter(c => c.w !== current.w);
-  const sameCat = others.filter(c => c.cat === current.cat);
-  const sameType = others.filter(c => c.type === current.type);
-  const pool = sameCat.length >= count ? sameCat
-    : sameType.length >= count ? sameType
-    : others;
-  return shuffle([...pool]).slice(0, count).map(c => c.w);
-}
-
-function revealBlanks(correct, chosen) {
-  const isCorrect = chosen === correct;
-  document.querySelectorAll("#quizSentence .blank").forEach(b => {
-    b.textContent = b.dataset.part;
-    b.classList.add("filled", isCorrect ? "correct" : "wrong");
+function getQuizDistractors(current, count = 3) {
+  // Use the full catalogue even in a one-card session. Avoid overlapping labels.
+  const normal = value => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const answer = normal(current.w);
+  const highlighted = card => [...card.s.matchAll(/<em>(.*?)<\/em>/gi)].map(match => normal(match[1])).join(" ");
+  const example = highlighted(current);
+  const pool = ALL.filter(c => {
+    const label = normal(c.w);
+    return label && label !== answer && !label.includes(answer) && !answer.includes(label) && highlighted(c) !== example;
   });
+  const unique = [...new Map(shuffle(pool).map(c => [c.w.toLowerCase(), c.w])).values()];
+  return unique.slice(0, count);
 }
 
 function renderQuiz() {
@@ -354,13 +345,13 @@ function renderQuiz() {
   const c = quizDeck[quizIdx];
   quizAnswered = false;
 
-  document.getElementById("quizSentence").innerHTML = buildQuizSentence(c);
+  document.getElementById("quizSentence").innerHTML = c.s;
 
   const tag = document.getElementById("quizTag");
   tag.textContent = c.cat.toLowerCase();
   tag.className = "tag " + c.type;
 
-  const opts = shuffle([c.w, ...getQuizDistractors(c, quizDeck)]);
+  const opts = shuffle([c.w, ...getQuizDistractors(c)]);
 
   const container = document.getElementById("quizOptions");
   container.innerHTML = "";
@@ -390,14 +381,16 @@ function checkAnswer(chosen, card, btn) {
     if (b.querySelector(".quiz-opt-text").textContent === correct) b.classList.add("correct");
   });
 
-  revealBlanks(correct, chosen);
-
   if (chosen === correct) {
     quizScore++;
-    setWordStatus(correct, "known");
     recordReview(correct, true);
-    onWordLearned(correct);
-    document.getElementById("quizFeedback").textContent = "correct — see how it fits in the sentence.";
+    if (getWordStatus(correct) === "known" || getWordMeta(correct).streak >= 2) {
+      setWordStatus(correct, "known");
+      onWordLearned(correct);
+    } else {
+      setWordStatus(correct, "learning");
+    }
+    document.getElementById("quizFeedback").textContent = "correct — see the highlighted example.";
     document.getElementById("quizFeedback").className = "quiz-feedback correct-msg";
   } else {
     btn.classList.add("wrong");
@@ -416,6 +409,7 @@ function quizNext() { quizIdx++; renderQuiz(); }
 
 function showResult() {
   const pct = quizDeck.length ? Math.round(quizScore / quizDeck.length * 100) : 0;
+  document.getElementById("resultLabel").textContent = "correct answers";
   document.getElementById("resultScore").textContent = `${quizScore}/${quizDeck.length}`;
   document.getElementById("resultPct").textContent = `${pct}%`;
 
@@ -444,6 +438,17 @@ function showResult() {
 
   showScreen("result");
 }
+
+function showFlashResult() {
+  document.getElementById("resultScore").textContent = "✓";
+  document.getElementById("resultPct").textContent = `${currentDeck.length} cards in this session`;
+  document.getElementById("resultLabel").textContent = "session complete";
+  document.getElementById("resultSummary").hidden = true;
+  document.getElementById("resultDaily").hidden = true;
+  showScreen("result");
+}
+
+function retrySession() { startMode(sessionMode, sessionCards); }
 
 function buildReviewFilter() {
   const rf = document.getElementById("reviewFilter");
@@ -512,6 +517,7 @@ function shuffle(arr) {
   return arr;
 }
 document.addEventListener("keydown", (e) => {
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
     if (document.getElementById("flash").classList.contains("active")) {
         if (e.key === "ArrowRight") document.getElementById("flashNext")?.click();
         if (e.key === "ArrowLeft") document.getElementById("flashPrev")?.click();

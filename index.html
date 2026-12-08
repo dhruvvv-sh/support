@@ -3,19 +3,10 @@
 <html lang="en">
 <head>
 <link rel="stylesheet" href="style.css">
-<!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-L1G06J78T7"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-VDG8WFHXFT');
-</script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="c23e55fc-6ed5-4eb0-9789-c2a7fedd564d"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>vocab</title>
+<title>Vocab — study transition words</title>
 <script>
   try {
     const t = JSON.parse(localStorage.getItem("theme") || '"light"');
@@ -78,7 +69,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 .site-sub { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 2.5rem; font-weight: 300; }
 
 .mode-list { display: flex; flex-direction: column; gap: 1px; background: var(--faint); border: 1px solid var(--faint); border-radius: 10px; overflow: hidden; margin-bottom: 2rem; }
-.mode-row { background: var(--surface); padding: 1rem 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s; }
+.mode-row { width: 100%; border: 0; font: inherit; color: inherit; text-align: left; background: var(--surface); padding: 1rem 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s; }
 .mode-row:hover { background: var(--hover); }
 .mode-row-left { display: flex; align-items: center; gap: 0.9rem; }
 .mode-glyph { font-size: 0.85rem; color: var(--muted); width: 16px; text-align: center; }
@@ -137,7 +128,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 
 /* FLASHCARD */
 .flash-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
-.card-scene { perspective: 1000px; width: 100%; max-width: 540px; height: 280px; cursor: pointer; }
+.card-scene { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; perspective: 1000px; width: 100%; max-width: 540px; height: 280px; cursor: pointer; }
 .card-3d { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.4,0,0.2,1); position: relative; }
 .card-3d.flipped { transform: rotateY(180deg); }
 .card-face { position: absolute; inset: 0; backface-visibility: hidden; background: var(--surface); border: 1px solid var(--faint); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5rem; }
@@ -155,7 +146,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 .card-sentence { font-size: 0.95rem; color: var(--text); text-align: center; line-height: 1.8; font-weight: 300; max-width: 400px; }
 .card-sentence em { font-style: normal; font-family: 'DM Serif Display', serif; font-size: 1.05em; }
 .card-sentence small { display: block; font-size: 0.65rem; color: var(--muted); margin-top: 0.9rem; letter-spacing: 0.06em; }
-.flash-nav { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 1.25rem 1.5rem 1.75rem; }
+.flash-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 1.25rem 1.5rem 1.75rem; }
 .fn-btn { background: var(--surface); border: 1px solid var(--faint); border-radius: 7px; padding: 9px 20px; font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; color: var(--text); transition: border-color 0.15s; }
 .fn-btn:hover:not(:disabled) { border-color: var(--accent); }
 .fn-btn:disabled { opacity: 0.25; cursor: not-allowed; }
@@ -256,55 +247,63 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
   .review-item { grid-template-columns: 1fr; }
   .review-word { margin-bottom: 3px; }
 }
+[hidden] { display: none !important; }
+.quiz-sentence em { font-style: normal; color: var(--tag-support-text); font-weight: bold; }
+:focus-visible { outline: 2px solid var(--tag-support-text); outline-offset: 3px; }
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
+<div id="storageWarning" role="status" hidden style="padding: 0.75rem; text-align: center; background: #f9ece8; color: #7d1f1f; font-size: 0.75rem;">Progress could not be saved in this browser. Your changes may be lost when you leave.</div>
 
 <!-- HOME -->
 <div id="home" class="screen active">
   <div class="home-inner">
     <div class="home-header">
-      <h1 class="site-title">vocab</h1>
-      <button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" title="toggle dark mode">◐</button>
+      <div><p class="eyebrow">YOUR STUDY SPACE</p><h1 class="site-title">Make every word count.</h1><p class="home-intro">Build confidence with the words that connect ideas.</p></div>
+      <button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" title="toggle dark mode" aria-label="Toggle dark mode">◐</button>
     </div>
-    <p class="site-sub">support · contrast · logic · extreme</p>
+    <p class="site-sub">A little practice goes a long way.</p>
+    <div class="home-layout">
+    <section class="home-study" aria-labelledby="studyTitle">
+    <div class="section-heading"><div><p class="eyebrow">READY WHEN YOU ARE</p><h2 id="studyTitle">Choose how to study</h2></div></div>
 
     <div class="mode-list">
-      <div class="mode-row" onclick="startMode('flash')">
+      <button type="button" class="mode-row" onclick="startMode('flash')">
         <div class="mode-row-left">
           <span class="mode-glyph">◻</span>
           <div>
-            <div class="mode-name">flashcards</div>
-            <div class="mode-desc">word on front, example sentence on back</div>
+            <div class="mode-name">Flashcards</div>
+            <div class="mode-desc">Flip a card, then mark how well you know it.</div>
           </div>
         </div>
-        <span class="mode-arrow">→</span>
-      </div>
-      <div class="mode-row" onclick="startMode('quiz')">
+        <span class="mode-arrow" aria-hidden="true">→</span>
+      </button>
+      <button type="button" class="mode-row" onclick="startMode('quiz')">
         <div class="mode-row-left">
           <span class="mode-glyph">◈</span>
           <div>
-            <div class="mode-name">fill-in quiz</div>
-            <div class="mode-desc">complete the sentence, then see the word in context</div>
+            <div class="mode-name">Practice quiz</div>
+            <div class="mode-desc">Identify the highlighted word in a sentence.</div>
           </div>
         </div>
-        <span class="mode-arrow">→</span>
-      </div>
-      <div class="mode-row" onclick="startMode('review')">
+        <span class="mode-arrow" aria-hidden="true">→</span>
+      </button>
+      <button type="button" class="mode-row" onclick="startMode('review')">
         <div class="mode-row-left">
           <span class="mode-glyph">≡</span>
           <div>
-            <div class="mode-name">reference list</div>
-            <div class="mode-desc">browse all words with examples</div>
+            <div class="mode-name">Reference list</div>
+            <div class="mode-desc">Browse and search words with examples.</div>
           </div>
         </div>
-        <span class="mode-arrow">→</span>
-      </div>
+        <span class="mode-arrow" aria-hidden="true">→</span>
+      </button>
       <div class="mode-row learning-mode" id="learningModeRow" style="display:none">
         <div class="mode-row-left">
           <span class="mode-glyph">↻</span>
           <div>
-            <div class="mode-name">study learning words</div>
+            <div class="mode-name">Keep learning</div>
             <div class="mode-desc"><span class="learning-count">0</span> learning · <span class="due-count">0</span> due for review</div>
           </div>
         </div>
@@ -317,7 +316,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
         <div class="mode-row-left">
           <span class="mode-glyph">○</span>
           <div>
-            <div class="mode-name">study new words</div>
+            <div class="mode-name">Explore new words</div>
             <div class="mode-desc"><span class="unknown-count">0</span> words you haven't seen yet</div>
           </div>
         </div>
@@ -328,10 +327,14 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
       </div>
     </div>
 
-    <p class="section-label">filter by category</p>
-    <div class="cat-wrap" id="catGrid"></div>
-
-    <p class="section-label">your progress</p>
+    <div class="filter-section">
+      <h3 class="section-label">Choose a category</h3>
+      <p class="section-description">Your selection applies to study sessions.</p>
+      <div class="cat-wrap" id="catGrid" aria-label="Study category"></div>
+    </div>
+    </section>
+    <aside class="home-progress" aria-labelledby="progressTitle">
+    <div class="section-heading"><div><p class="eyebrow">YOUR JOURNEY</p><h2 id="progressTitle">Your progress</h2></div></div>
     <div class="stats-card">
       <div class="stats-top">
         <span class="stats-scope" id="statScope"></span>
@@ -339,7 +342,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
       </div>
       <div class="stats-mastery">
         <span class="stats-pct" id="statPct">0%</span>
-        <span class="stats-pct-label">mastery</span>
+        <span class="stats-pct-label">marked known</span>
       </div>
       <div class="stats-track" aria-hidden="true">
         <div class="stats-seg known" id="statSegKnown"></div>
@@ -370,23 +373,26 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
         </div>
       </div>
     </div>
+    <p class="progress-note">Progress is saved in this browser.</p>
+    </aside>
+    </div>
   </div>
 </div>
 
 <!-- FLASHCARD -->
 <div id="flash" class="screen">
   <div class="study-header">
-    <button class="back-btn" onclick="goHome()">← back</button>
+    <button class="back-btn" onclick="goHome()">← Home</button>
     <div class="progress-wrap">
       <div class="progress-track"><div class="progress-fill" id="flashProg"></div></div>
     </div>
     <span class="session-info" id="flashCount"></span>
   </div>
   <div class="flash-body">
-    <div class="card-scene" onclick="flipCard()">
+    <button type="button" class="card-scene" onclick="flipCard()" aria-label="Reveal example sentence" aria-pressed="false">
       <div class="card-3d" id="card3d">
         <div class="card-face front">
-          <div class="card-hint">word / phrase — tap to reveal</div>
+          <div class="card-hint">Tap to reveal the example</div>
           <div class="card-word" id="flashWord"></div>
           <span class="tag" id="flashTag"></span>
         </div>
@@ -395,18 +401,18 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
           <div class="card-sentence" id="flashSentence"></div>
         </div>
       </div>
-    </div>
+    </button>
   </div>
   <div class="flash-nav">
     <button class="fn-btn" id="flashPrev" onclick="flashNav(-1)">← prev</button>
     <button class="fn-btn" onclick="markCard(false)">
-    learning
+    Still learning
     </button>
     <button class="fn-btn" onclick="markCard(true)">
-        known
+        I know this
     </button>
     <button class="fn-btn" onclick="shuffleDeck()">
-        shuffle
+        Shuffle
     </button>
     <button class="fn-btn" id="flashNext" onclick="flashNav(1)">next →</button>
   </div>
@@ -416,7 +422,7 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 <!-- QUIZ -->
 <div id="quiz" class="screen">
   <div class="study-header">
-    <button class="back-btn" onclick="goHome()">← back</button>
+    <button class="back-btn" onclick="goHome()">← Home</button>
     <div class="progress-wrap">
       <div class="progress-track"><div class="progress-fill" id="quizProg"></div></div>
     </div>
@@ -425,13 +431,13 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
   <div class="quiz-body">
     <div class="quiz-inner">
       <div class="quiz-meta">
-        <div class="quiz-q-label">complete the sentence</div>
+        <div class="quiz-q-label">Which entry is highlighted?</div>
         <span class="tag" id="quizTag"></span>
       </div>
       <div class="quiz-sentence" id="quizSentence"></div>
       <div class="quiz-options" id="quizOptions"></div>
-      <div class="quiz-feedback" id="quizFeedback"></div>
-      <button class="quiz-next" id="quizNext" onclick="quizNext()">next →</button>
+      <div class="quiz-feedback" id="quizFeedback" role="status" aria-live="polite"></div>
+      <button class="quiz-next" id="quizNext" onclick="quizNext()">Next question →</button>
       <p class="quiz-hint">press 1–4 to answer · enter for next</p>
     </div>
   </div>
@@ -440,12 +446,12 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
 <!-- REVIEW -->
 <div id="review" class="screen">
   <div class="study-header">
-    <button class="back-btn" onclick="goHome()">← back</button>
+    <button class="back-btn" onclick="goHome()">← Home</button>
     <span style="font-size:0.68rem;color:var(--muted);font-weight:300;">reference list</span>
     <span class="session-info" id="reviewCount"></span>
   </div>
   <div class="review-body">
-    <input type="search" class="review-search" id="reviewSearch" placeholder="search words or sentences…" oninput="renderReview()">
+    <input type="search" class="review-search" id="reviewSearch" aria-label="Search words or sentences" placeholder="Search words or examples…" oninput="renderReview()">
     <div class="review-filter" id="reviewFilter"></div>
     <div id="reviewList"></div>
   </div>
@@ -458,9 +464,9 @@ html { background: var(--bg); color: var(--text); font-family: 'DM Mono', monosp
     <div class="result-pct" id="resultPct"></div>
     <p class="result-summary" id="resultSummary" hidden></p>
     <p class="result-daily" id="resultDaily" hidden></p>
-    <div class="result-label">correct answers</div>
+    <div class="result-label" id="resultLabel">correct answers</div>
     <div class="result-actions">
-      <button class="r-btn primary" onclick="startMode('quiz')">try again</button>
+      <button class="r-btn primary" onclick="retrySession()">try again</button>
       <button class="r-btn secondary" onclick="goHome()">home</button>
     </div>
   </div>

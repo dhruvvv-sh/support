@@ -3,6 +3,8 @@ function save(key, value) {
         localStorage.setItem(key, JSON.stringify(value));
         return true;
     } catch {
+        const warning = document.getElementById("storageWarning");
+        if (warning) warning.hidden = false;
         return false;
     }
 }
