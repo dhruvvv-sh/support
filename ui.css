@@ -101,3 +101,5 @@ button, input { font-family: inherit !important; }
   .learning-actions { margin-left: 58px; }
   .card-face { padding: 1.5rem; }
 }
+
+.quiz-blank { color: var(--muted); font-weight: 700; letter-spacing: .08em; }

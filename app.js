@@ -336,18 +336,18 @@ function flipCard() {
 function flashNav(dir) { flashIdx = Math.max(0, Math.min(currentDeck.length - 1, flashIdx + dir)); renderFlash(); }
 function shuffleDeck() { currentDeck = shuffle([...currentDeck]); flashIdx = 0; renderFlash(); }
 
+function quizAnswer(card) {
+  return [...card.s.matchAll(/<em>(.*?)<\/em>/gi)].map(match => match[1]).join(" … ");
+}
+
+function quizSentence(card) {
+  return card.s.replace(/<em>.*?<\/em>/gi, '<span class="quiz-blank" aria-label="blank">____</span>');
+}
+
 function getQuizDistractors(current, count = 3) {
-  // Use the full catalogue even in a one-card session. Avoid overlapping labels.
-  const normal = value => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const answer = normal(current.w);
-  const highlighted = card => [...card.s.matchAll(/<em>(.*?)<\/em>/gi)].map(match => normal(match[1])).join(" ");
-  const example = highlighted(current);
-  const pool = ALL.filter(c => {
-    const label = normal(c.w);
-    return label && label !== answer && !label.includes(answer) && !answer.includes(label) && highlighted(c) !== example;
-  });
-  const unique = [...new Map(shuffle(pool).map(c => [c.w.toLowerCase(), c.w])).values()];
-  return unique.slice(0, count);
+  const answer = quizAnswer(current).toLowerCase();
+  const pool = ALL.map(quizAnswer).filter(value => value && value.toLowerCase() !== answer);
+  return [...new Map(shuffle(pool).map(value => [value.toLowerCase(), value])).values()].slice(0, count);
 }
 
 function renderQuiz() {
@@ -355,20 +355,26 @@ function renderQuiz() {
   const c = quizDeck[quizIdx];
   quizAnswered = false;
 
-  document.getElementById("quizSentence").innerHTML = c.s;
+  document.getElementById("quizSentence").innerHTML = quizSentence(c);
 
   const tag = document.getElementById("quizTag");
   tag.textContent = c.cat.toLowerCase();
   tag.className = "tag " + c.type;
 
-  const opts = shuffle([c.w, ...getQuizDistractors(c)]);
+  const opts = shuffle([quizAnswer(c), ...getQuizDistractors(c)]);
 
   const container = document.getElementById("quizOptions");
   container.innerHTML = "";
   opts.forEach((opt, i) => {
     const b = document.createElement("button");
     b.className = "quiz-opt";
-    b.innerHTML = `<span class="quiz-opt-num">${i + 1}</span><span class="quiz-opt-text">${opt}</span>`;
+    const number = document.createElement("span");
+    number.className = "quiz-opt-num";
+    number.textContent = i + 1;
+    const label = document.createElement("span");
+    label.className = "quiz-opt-text";
+    label.textContent = opt;
+    b.append(number, label);
     b.onclick = () => checkAnswer(opt, c, b);
     container.appendChild(b);
   });
@@ -384,7 +390,8 @@ function renderQuiz() {
 function checkAnswer(chosen, card, btn) {
   if (quizAnswered) return;
   quizAnswered = true;
-  const correct = card.w;
+  const correct = quizAnswer(card);
+  document.getElementById("quizSentence").innerHTML = card.s;
 
   document.querySelectorAll(".quiz-opt").forEach(b => {
     b.classList.add("locked");
@@ -393,19 +400,19 @@ function checkAnswer(chosen, card, btn) {
 
   if (chosen === correct) {
     quizScore++;
-    recordReview(correct, true);
-    if (getWordStatus(correct) === "known" || getWordMeta(correct).streak >= 2) {
-      setWordStatus(correct, "known");
-      onWordLearned(correct);
+    recordReview(card.w, true);
+    if (getWordStatus(card.w) === "known" || getWordMeta(card.w).streak >= 2) {
+      setWordStatus(card.w, "known");
+      onWordLearned(card.w);
     } else {
-      setWordStatus(correct, "learning");
+      setWordStatus(card.w, "learning");
     }
-    document.getElementById("quizFeedback").textContent = "correct — see the highlighted example.";
+    document.getElementById("quizFeedback").textContent = "Correct — the original wording is shown above.";
     document.getElementById("quizFeedback").className = "quiz-feedback correct-msg";
   } else {
     btn.classList.add("wrong");
-    setWordStatus(correct, "learning");
-    recordReview(correct, false);
+    setWordStatus(card.w, "learning");
+    recordReview(card.w, false);
     document.getElementById("quizFeedback").textContent = `not quite — the answer is "${correct}".`;
     document.getElementById("quizFeedback").className = "quiz-feedback wrong-msg";
   }
